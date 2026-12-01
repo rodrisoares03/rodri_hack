@@ -2039,7 +2039,7 @@ infiniteJumpEnabled = false
 antiKickEnabled = false
 kickPushEnabled = false
 kickPushLastUsed = 0
-kickPushCooldown = 0.85
+kickPushCooldown = 0.9
 kickPushForce = 165
 kickPushUpwardForce = 62
 kickPushSpinForce = 32
@@ -2047,17 +2047,33 @@ kickPushProjectileSpeed = 220
 kickPushMaxDistance = 15000
 kickPushDriveTime = 0.18
 kickPushScreenRadius = 3000
-kickPushFlingTime = 0.35
+kickPushFlingTime = 0.1
 kickPushFlingSpin = 250000
 kickPushFlingRadius = 2.6
 kickPushSideOffset = 0.55
 kickPushLiftOffset = 0.85
 kickPushOrbitSpeed = 14
-kickPushRecoveryDelay = 0.06
+-- Orbit mode: o ponto de impacto gira em volta do alvo em vez de ficar so na frente.
+kickPushOrbitMode = true
+kickPushUsePingPrediction = true
+kickPushRecoveryDelay = 0.05
 kickPushRetryBurst = 3
-kickPushBurstDelay = 0.08
+kickPushBurstDelay = 0.22
 kickPushRemoteName = "AdminPushEvent"
 kickPushMissingRemoteWarned = false
+-- "TP e volta": contato curto, impacto forte e retorno imediato a posicao anterior.
+kickPushRamSpeed = 320
+kickPushRamLift = 160
+-- 100 e o limite maximo aceite pelo Roblox (valores superiores sao clampados
+-- com aviso "Clamped specified Density value of 500 to 100"). Manter 100
+-- produz exatamente a mesma fisica sem gerar avisos no output.
+kickPushBodyDensity = 100
+kickPushOrbitRadius = 1.2
+kickPushPredictTime = 0.15
+-- Trava de retorno: posicao salva fica em global e o unlock e em milissegundos.
+kickPushReturnCFrame = nil
+kickPushReturnLock = false
+kickPushUnlockDelay = 0.01
 infinitePushEnabled = false
 infinitePushTarget = nil
 infinitePushToken = 0
@@ -2792,17 +2808,24 @@ function performKickPush(targetPlayer)
 	if not isKickPushTargetValid(targetPlayer) then return false end
 	kickPushIsExecuting = true
 
+	-- Qualquer saida antecipada precisa liberar o flag, senao os proximos pushes
+	-- (e o infinite push) ficam bloqueados para sempre apos uma tentativa falha.
+	local function abortKickPush()
+		kickPushIsExecuting = false
+		return false
+	end
+
 	local myChar = LocalPlayer.Character
-	if not myChar then return false end
+	if not myChar then return abortKickPush() end
 
 	local myRoot = myChar:FindFirstChild("HumanoidRootPart")
 	local myHumanoid = myChar:FindFirstChildOfClass("Humanoid")
 	local targetRoot = targetPlayer.Character:FindFirstChild("HumanoidRootPart")
 	local targetHumanoid = targetPlayer.Character:FindFirstChildOfClass("Humanoid")
 
-	if not myRoot or not myHumanoid or not targetRoot or not targetHumanoid then return false end
-	if myHumanoid.Health <= 0 or targetHumanoid.Health <= 0 then return false end
-	if not isInSameDimension(targetPlayer.Character) then return false end
+	if not myRoot or not myHumanoid or not targetRoot or not targetHumanoid then return abortKickPush() end
+	if myHumanoid.Health <= 0 or targetHumanoid.Health <= 0 then return abortKickPush() end
+	if not isInSameDimension(targetPlayer.Character) then return abortKickPush() end
 
 	local origin = myRoot.Position
 	local direction = targetRoot.Position - origin
@@ -2812,12 +2835,26 @@ function performKickPush(targetPlayer)
 	direction = direction.Unit
 	local distance = (targetRoot.Position - origin).Magnitude
 	if distance > kickPushMaxDistance then
-		return false
+		return abortKickPush()
 	end
 
 	playKickPushAnimation(myChar)
 
 	local savedCFrame = myRoot.CFrame
+	kickPushReturnCFrame = savedCFrame
+	-- Distancia do RootPart ate os pes: diferente da distancia ate o chao, esta
+	-- nao herda o flutuamento de pushes anteriores (serve para assentar os pes).
+	local savedFootOffset = 2.5
+	pcall(function()
+		local lowest = nil
+		for _, obj in ipairs(myChar:GetDescendants()) do
+			if obj:IsA("BasePart") and obj.Name ~= "HumanoidRootPart" then
+				local bottom = obj.Position.Y - obj.Size.Y * 0.5
+				if lowest == nil or bottom < lowest then lowest = bottom end
+			end
+		end
+		if lowest then savedFootOffset = savedCFrame.Position.Y - lowest end
+	end)
 	local savedVelocity = myRoot.AssemblyLinearVelocity
 	local savedAngularVelocity = myRoot.AssemblyAngularVelocity
 	local savedAutoRotate = myHumanoid.AutoRotate
@@ -2832,24 +2869,42 @@ function performKickPush(targetPlayer)
 	end)
 	if myRoot then
 		myRoot.CanCollide = true
-		myRoot.CustomPhysicalProperties = PhysicalProperties.new(100, 0.3, 0.5)
+		myRoot.Anchored = false
+		myRoot.CustomPhysicalProperties = PhysicalProperties.new(kickPushBodyDensity, 0.3, 0.5)
 	end
 
-	-- Bypass de CollisionGroup: jogos que desabilitam colisao entre players bloqueiam o Fling
-	local flingCollider = Instance.new("Part")
-	flingCollider.Name = "FlingCollider"
-	flingCollider.Size = Vector3.new(2, 2, 2)
-	flingCollider.Transparency = 1
-	flingCollider.CanCollide = true
-	flingCollider.Massless = true
-	flingCollider.CollisionGroup = "Default"
-	flingCollider.CFrame = myRoot.CFrame
-	flingCollider.Parent = myChar
+	-- Bypass de CollisionGroup: cria um collider no grupo do alvo E outro em Default.
+	-- Um dos dois costuma colidir mesmo quando o jogo desliga a colisao entre players.
+	local targetCollisionGroup = "Default"
+	pcall(function()
+		local liveRoot = targetPlayer.Character and targetPlayer.Character:FindFirstChild("HumanoidRootPart")
+		if liveRoot and liveRoot.CollisionGroup ~= "" then
+			targetCollisionGroup = liveRoot.CollisionGroup
+		end
+	end)
 
-	local flingWeld = Instance.new("WeldConstraint")
-	flingWeld.Part0 = myRoot
-	flingWeld.Part1 = flingCollider
-	flingWeld.Parent = flingCollider
+	local colliders = {}
+	local function addFlingCollider(group, suffix)
+		local part = Instance.new("Part")
+		part.Name = "FlingCollider" .. suffix
+		part.Size = Vector3.new(3, 3, 3)
+		part.Transparency = 1
+		part.CanCollide = true
+		part.CanTouch = true
+		part.Massless = true
+		pcall(function() part.CollisionGroup = group end)
+		part.CFrame = myRoot.CFrame
+		part.Parent = myChar
+		local weld = Instance.new("WeldConstraint")
+		weld.Part0 = myRoot
+		weld.Part1 = part
+		weld.Parent = part
+		table.insert(colliders, part)
+	end
+	addFlingCollider("Default", "")
+	if targetCollisionGroup ~= "Default" then
+		addFlingCollider(targetCollisionGroup, "Group")
+	end
 
 	myHumanoid.AutoRotate = false
 	myHumanoid.PlatformStand = false
@@ -2900,18 +2955,35 @@ function performKickPush(targetPlayer)
 			rightVector = rightVector.Unit
 		end
 
-		-- Fling 'Ballerina' Descentralizado (Impede cancelamento nulo em alvos parados)
-		-- Posições perfeitamente sincronizadas (0,0,0) podem fazer a engine anular o impacto. 
-		-- Oscilamos a posição internamente garantindo hitboxes assimétricos e repelindo o alvo.
-		local offset = Vector3.new(1.2, 0, 1.2)
-		if math.floor(elapsed * 20) % 2 == 0 then offset = Vector3.new(-1.2, 0, -1.2) end
-		local desiredPos = liveTargetRoot.Position + offset
-		local desiredCFrame = CFrame.new(desiredPos)
-		
+		-- Antecipacao com ping: compensa o atraso do cliente do alvo (ida + volta).
+		local targetVel = liveTargetRoot.AssemblyLinearVelocity
+		local motion = Vector3.new(targetVel.X, 0, targetVel.Z)
+		local facing = motion.Magnitude > 1 and motion.Unit or horizontalDirection
+		local leadTime = kickPushPredictTime
+		if kickPushUsePingPrediction then
+			local ping = LocalPlayer:GetNetworkPing() or 0
+			leadTime = math.clamp(leadTime + ping / 2000, 0, 0.35)
+		end
+		local predictedPos = liveTargetRoot.Position + targetVel * leadTime
+
+		-- Orbit mode: o ponto de impacto gira em volta do alvo (cobre movimento e pulo).
+		-- Sem orbit, mantem o TP na frente do movimento dele.
+		local offset
+		if kickPushOrbitMode then
+			local angle = elapsed * kickPushOrbitSpeed
+			offset = CFrame.Angles(0, angle, 0):VectorToWorldSpace(
+				Vector3.new(kickPushOrbitRadius, 0, 0))
+		else
+			offset = facing * kickPushOrbitRadius
+		end
+		offset = Vector3.new(offset.X, -0.3, offset.Z)
+		local desiredCFrame = CFrame.new(predictedPos + offset)
+
 		local spin = math.max(kickPushFlingSpin, 150000)
-		local spinVector = Vector3.new(0, spin, 0) 
-		-- Velocity ZERO para o seu player! Evita que voce seja lancado para cima
-		local launchVelocity = Vector3.new(0, 0, 0)
+		local spinVector = Vector3.new(0, spin, 0)
+		-- Empurra na direcao em que o alvo esta indo; corpo denso reduz o arrasto nosso.
+		local launchVelocity = facing * kickPushRamSpeed
+			+ Vector3.new(0, kickPushRamLift, 0)
 		pcall(function()
 			myRoot.CFrame = desiredCFrame
 			myRoot.AssemblyLinearVelocity = launchVelocity
@@ -2925,26 +2997,70 @@ function performKickPush(targetPlayer)
 			flingConnection:Disconnect()
 		end
 
+		-- Remove os colliders PRIMEIRO: nenhum erro abaixo pode deixar hitbox presa no char.
 		pcall(function()
-			myRoot.Anchored = true
-			myRoot.AssemblyLinearVelocity = Vector3.zero
-			myRoot.AssemblyAngularVelocity = Vector3.zero
-			myRoot.RotVelocity = Vector3.zero
-			myRoot.CFrame = savedCFrame
-			if savedPhysicalProps ~= nil then
-				myRoot.CustomPhysicalProperties = savedPhysicalProps
-			else
-				myRoot.CustomPhysicalProperties = PhysicalProperties.new(0.7, 0.3, 0.5)
+			for _, collider in ipairs(colliders) do
+				if collider and collider.Parent then collider:Destroy() end
+			end
+		end)
+
+		kickPushReturnLock = true
+		pcall(function()
+			if myRoot and myRoot.Parent then
+				myRoot.Anchored = true
+				myRoot.AssemblyLinearVelocity = Vector3.zero
+				myRoot.AssemblyAngularVelocity = Vector3.zero
+				myRoot.RotVelocity = Vector3.zero
+				-- Assenta os PES no chao (nao o RootPart): usando a distancia root->pes,
+				-- nao heredamos o flutuamento deixado por pushes anteriores.
+				local restorePos = savedCFrame.Position
+				pcall(function()
+					local params = RaycastParams.new()
+					params.FilterType = Enum.RaycastFilterType.Exclude
+					params.FilterDescendantsInstances = { myChar }
+					local hit = workspace:Raycast(
+						Vector3.new(restorePos.X, restorePos.Y + 10, restorePos.Z),
+						Vector3.new(0, -200, 0), params)
+					if hit then
+						restorePos = Vector3.new(restorePos.X, hit.Position.Y + savedFootOffset, restorePos.Z)
+					end
+				end)
+				myRoot.CFrame = (savedCFrame - savedCFrame.Position) + restorePos
+				if savedPhysicalProps ~= nil then
+					myRoot.CustomPhysicalProperties = savedPhysicalProps
+				else
+					myRoot.CustomPhysicalProperties = PhysicalProperties.new(0.7, 0.3, 0.5)
+				end
 			end
 			
-			local collider = myChar:FindFirstChild("FlingCollider")
-			if collider then collider:Destroy() end
-			
-			task.delay(0.1, function()
+			-- Trava: desancora em milissegundos, nao em decimos de segundo.
+			task.delay(kickPushUnlockDelay, function()
 				if myRoot and myRoot.Parent then
 					myRoot.AssemblyLinearVelocity = Vector3.zero
 					myRoot.AssemblyAngularVelocity = Vector3.zero
 					myRoot.Anchored = false
+				end
+				kickPushReturnLock = false
+			end)
+		end)
+
+		-- Rede de seguranca: so atua se a trava ainda estiver presa (Anchored=true).
+		task.delay(0.25, function()
+			kickPushReturnLock = false
+			if not myRoot or not myRoot.Parent then return end
+			if not myRoot.Anchored then return end
+			pcall(function()
+				myRoot.Anchored = false
+				myRoot.AssemblyLinearVelocity = Vector3.zero
+				myRoot.AssemblyAngularVelocity = Vector3.zero
+				myRoot.RotVelocity = Vector3.zero
+				local params = RaycastParams.new()
+				params.FilterType = Enum.RaycastFilterType.Exclude
+				params.FilterDescendantsInstances = { myChar }
+				local hit = workspace:Raycast(myRoot.Position + Vector3.new(0, 10, 0), Vector3.new(0, -200, 0), params)
+				if hit then
+					myRoot.CFrame = (myRoot.CFrame - myRoot.Position)
+						+ Vector3.new(myRoot.Position.X, hit.Position.Y + savedFootOffset, myRoot.Position.Z)
 				end
 			end)
 		end)
@@ -2959,7 +3075,7 @@ function performKickPush(targetPlayer)
 			myHumanoid.AutoRotate = savedAutoRotate
 			myHumanoid.PlatformStand = savedPlatformStand
 			myHumanoid.Sit = false
-			myHumanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
+			pcall(function() myHumanoid:ChangeState(Enum.HumanoidStateType.GettingUp) end)
 		end
 		kickPushIsExecuting = false
 		task.defer(function()
@@ -3108,7 +3224,9 @@ local function startAntiFlying()
 			if farAway then
 				-- Mandado longe demais: volta para a ultima posicao segura no chao
 				root.AssemblyLinearVelocity = Vector3.zero
-				root.CFrame = antiFlyingLastSafeCFrame + Vector3.new(0, 2.5, 0)
+				-- O CFrame seguro JA e a altura correta do RootPart. Somar 2.5 aqui
+				-- empurrava o personagem para o ar a cada recuperacao (flutuamento).
+				root.CFrame = antiFlyingLastSafeCFrame
 				antiFlyingRecoverUntil = tick() + 0.5
 			else
 				-- Ainda perto: so corta o empurrao e deixa a fisica continuar natural
@@ -3211,23 +3329,42 @@ function toggleInfinitePush(enabled)
 			end
 		end)
 
-		local flingCollider = Instance.new("Part")
-		flingCollider.Name = "InfinitePushCollider"
-		flingCollider.Size = Vector3.new(2, 2, 2)
-		flingCollider.Transparency = 1
-		flingCollider.CanCollide = true
-		flingCollider.Massless = true
-		flingCollider.CollisionGroup = "Default"
-		flingCollider.CFrame = myRoot.CFrame
-		flingCollider.Parent = myChar
+		-- Mesmo esquema do push normal: collider em Default + collider no grupo do alvo.
+		local targetCollisionGroup = "Default"
+		pcall(function()
+			local targetChar = infinitePushTarget and infinitePushTarget.Character
+			local liveRoot = targetChar and targetChar:FindFirstChild("HumanoidRootPart")
+			if liveRoot and liveRoot.CollisionGroup ~= "" then
+				targetCollisionGroup = liveRoot.CollisionGroup
+			end
+		end)
 
-		local flingWeld = Instance.new("WeldConstraint")
-		flingWeld.Part0 = myRoot
-		flingWeld.Part1 = flingCollider
-		flingWeld.Parent = flingCollider
+		local colliders = {}
+		local function addFlingCollider(group, suffix)
+			local part = Instance.new("Part")
+			part.Name = "InfinitePushCollider" .. suffix
+			part.Size = Vector3.new(3, 3, 3)
+			part.Transparency = 1
+			part.CanCollide = true
+			part.CanTouch = true
+			part.Massless = true
+			pcall(function() part.CollisionGroup = group end)
+			part.CFrame = myRoot.CFrame
+			part.Parent = myChar
+			local weld = Instance.new("WeldConstraint")
+			weld.Part0 = myRoot
+			weld.Part1 = part
+			weld.Parent = part
+			table.insert(colliders, part)
+		end
+		addFlingCollider("Default", "")
+		if targetCollisionGroup ~= "Default" then
+			addFlingCollider(targetCollisionGroup, "Group")
+		end
 
 		myRoot.CanCollide = true
-		myRoot.CustomPhysicalProperties = PhysicalProperties.new(100, 0.3, 0.5)
+		myRoot.Anchored = false
+		myRoot.CustomPhysicalProperties = PhysicalProperties.new(kickPushBodyDensity, 0.3, 0.5)
 		myHumanoid.AutoRotate = false
 		myHumanoid.PlatformStand = false
 		myHumanoid.Sit = false
@@ -3235,8 +3372,8 @@ function toggleInfinitePush(enabled)
 
 		local restoreState = function()
 			pcall(function()
-				if flingCollider then
-					flingCollider:Destroy()
+				for _, collider in ipairs(colliders) do
+					if collider and collider.Parent then collider:Destroy() end
 				end
 			end)
 
@@ -3248,6 +3385,7 @@ function toggleInfinitePush(enabled)
 
 			if myRoot and myRoot.Parent then
 				myRoot.CanCollide = savedRootCanCollide
+				myRoot.Anchored = false
 				myRoot.AssemblyLinearVelocity = Vector3.zero
 				myRoot.AssemblyAngularVelocity = Vector3.zero
 				myRoot.RotVelocity = Vector3.zero
@@ -3278,9 +3416,9 @@ function toggleInfinitePush(enabled)
 			if targetRoot and targetHumanoid and targetHumanoid.Health > 0 then
 				setAntiFlyingBypass(kickPushFlingTime + kickPushRecoveryDelay + 0.35)
 				pcall(function()
-					if not requestKickPushServer(target) then
-						performKickPush(target)
-					end
+					-- Remote + fling local juntos: se o remote falhar, o impacto local ainda ocorre.
+					requestKickPushServer(target)
+					performKickPush(target)
 				end)
 				task.wait(math.max(0.04, kickPushFlingTime * 0.2))
 			else
@@ -3909,11 +4047,29 @@ function FlySystem:setFlyEnabled(enabled)
         self.bodyVelocity.MaxForce = Vector3.new(400000, 400000, 400000)
         self.bodyVelocity.Velocity = Vector3.new(0, 0, 0)
     else
-        -- Desativar Fly e restaurar transparência
+        -- Desativar Fly: remover controles E devolver o Humanoid ao estado normal.
+        -- Sem isto o Humanoid fica preso em Flying e o avatar continua a
+        -- "andar no ar" mesmo depois do BodyVelocity ter sido destruido.
         if self.bodyGyro then self.bodyGyro:Destroy() end
         if self.bodyVelocity then self.bodyVelocity:Destroy() end
         self.bodyGyro = nil
         self.bodyVelocity = nil
+        local char = LocalPlayer.Character
+        local root = char and char:FindFirstChild("HumanoidRootPart")
+        local humanoid = char and char:FindFirstChildOfClass("Humanoid")
+        if root then
+            pcall(function()
+                root.Anchored = false
+                root.AssemblyLinearVelocity = Vector3.zero
+                root.AssemblyAngularVelocity = Vector3.zero
+            end)
+        end
+        if humanoid then
+            pcall(function()
+                humanoid.PlatformStand = false
+                humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
+            end)
+        end
     end
 end
 
@@ -5663,9 +5819,16 @@ function stopSpectate()
     Camera.CameraSubject = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
     savedSubject = nil
     savedCamType = nil
-    if spectateToggle and spectateToggle.Parent then
-        local api = spectateToggle
-        if api and api.setState then api.setState(false) end
+    -- createActionToggle devolve um Frame (sem metodo setState). Indexar api.setState
+    -- diretamente gera "setState is not a valid member of Frame" quando o spectate e
+    -- interrompido pelo loop de verificacao (ex.: alvo empurrado/kickado sai do jogo).
+    if typeof(spectateToggle) == "Instance" and spectateToggle.Parent then
+        local checkbox = spectateToggle:FindFirstChildOfClass("TextButton")
+        if checkbox then
+            checkbox.BackgroundColor3 = Color3.fromRGB(60, 60, 70)
+        end
+    elseif type(spectateToggle) == "table" and type(spectateToggle.setState) == "function" then
+        pcall(spectateToggle.setState, false)
     end
     if spectateTracerLine then
         spectateTracerLine:Destroy()
@@ -15602,15 +15765,91 @@ infiniteJumpToggle = createToggle(utilsContent, "Infinite Jump", function(enable
 	end
 end, "Lets you keep jumping while already in the air.")
 
+-- Estado do micro-movimento anti-inatividade associado ao Anti-Kick.
+-- Nao altera nenhuma funcao existente: so adiciona estado e o loop dentro
+-- deste callback (unico permitido pelo utilizador).
+antiKickIdleConn = nil
+antiKickIdleToken = 0
+antiKickIdleLastAt = 0
+ANTI_KICK_IDLE_INTERVAL = 300 -- 5 minutos
+
 antiKickToggle = createToggle(utilsContent, "Anti-Kick", function(enabled)
 	antiKickEnabled = enabled
+	if antiKickIdleConn then
+		antiKickIdleConn:Disconnect()
+		antiKickIdleConn = nil
+	end
+	antiKickIdleToken = (antiKickIdleToken or 0) + 1
 	if not enabled then
 		return
 	end
 
-	if type(getrawmetatable) ~= "function" or type(setreadonly) ~= "function" or type(newcclosure) ~= "function" or type(getnamecallmethod) ~= "function" then
-		antiKickEnabled = false
-		showMenuToast("Anti-Kick", "Executor sem suporte para hook de metatable.", Color3.fromRGB(255, 170, 70))
+	-- ANTI-INATIVIDADE PRIMEIRO: corre mesmo em executores sem suporte a hooks.
+	-- Toque de tecla real a cada 5 min (o Roblox regista atividade) e reposicao
+	-- imediata da posicao, para nao sair do sitio nem atrapalhar a jogabilidade.
+	antiKickIdleLastAt = tick()
+	local idleToken = antiKickIdleToken
+	antiKickIdleConn = nightHeartbeatConnect(function()
+		if idleToken ~= antiKickIdleToken then return end
+
+		local now = tick()
+		if now - antiKickIdleLastAt < ANTI_KICK_IDLE_INTERVAL then return end
+
+		if isTypingInSearch or activeBindCapture or panelVisible then
+			antiKickIdleLastAt = now
+			return
+		end
+		for _, key in ipairs({ Enum.KeyCode.W, Enum.KeyCode.A, Enum.KeyCode.S, Enum.KeyCode.D }) do
+			if UserInputService:IsKeyDown(key) then
+				antiKickIdleLastAt = now
+				return
+			end
+		end
+
+		local character = LocalPlayer.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		if not root or not humanoid or humanoid.Health <= 0 then return end
+		if humanoid.SeatPart or humanoid.PlatformStand then return end
+
+		antiKickIdleLastAt = now
+		local savedCF = root.CFrame
+		local savedVel = root.AssemblyLinearVelocity
+		local savedAng = root.AssemblyAngularVelocity
+		local savedAutoRotate = humanoid.AutoRotate
+
+		task.spawn(function()
+			local sent = false
+			pcall(function()
+				VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.W, false, game)
+				sent = true
+			end)
+			task.wait(0.02)
+			pcall(function()
+				if sent then
+					VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.W, false, game)
+				else
+					-- Fallback para executores sem SendKeyEvent
+					VirtualUser:Button1Down(Vector2.new(0, 0), workspace.CurrentCamera and workspace.CurrentCamera.CFrame)
+					task.wait()
+					VirtualUser:Button1Up(Vector2.new(0, 0), workspace.CurrentCamera and workspace.CurrentCamera.CFrame)
+				end
+				if root and root.Parent then
+					root.CFrame = savedCF
+					root.AssemblyLinearVelocity = savedVel
+					root.AssemblyAngularVelocity = savedAng
+				end
+				if humanoid and humanoid.Parent then
+					humanoid.AutoRotate = savedAutoRotate
+				end
+			end)
+		end)
+	end)
+
+	-- Hook de metatable e opcional: a sua ausencia NAO impede o anti-inatividade.
+	if type(getrawmetatable) ~= "function" or type(setreadonly) ~= "function"
+		or type(newcclosure) ~= "function" or type(getnamecallmethod) ~= "function" then
+		showMenuToast("Anti-Kick", "Sem hook de metatable; anti-inatividade ATIVO.", Color3.fromRGB(255, 170, 70))
 		return
 	end
 
@@ -15641,8 +15880,7 @@ antiKickToggle = createToggle(utilsContent, "Anti-Kick", function(enabled)
 	end)
 
 	if not ok then
-		antiKickEnabled = false
-		showMenuToast("Anti-Kick", "Falha ao ativar: " .. tostring(err), Color3.fromRGB(255, 120, 120))
+		showMenuToast("Anti-Kick", "Hook falhou (" .. tostring(err) .. "); anti-inatividade ATIVO", Color3.fromRGB(255, 120, 120))
 	end
 end, "Intercepts local kick attempts sent by the server or other scripts.")
 
@@ -15805,14 +16043,34 @@ toggleBindActions["kickPush"] = function()
 	task.spawn(function()
 		for attempt = 1, kickPushRetryBurst do
 			pcall(function()
-				if not requestKickPushServer(targetPlayer) then
-					performKickPush(targetPlayer)
-				end
+				-- Dispara o remote e tambem executa o fling local: se o remote existir
+				-- mas nao empurrar, o push local ainda garante o impacto.
+				requestKickPushServer(targetPlayer)
+				performKickPush(targetPlayer)
 			end)
+			-- Espera o ciclo completo do fling, senao o flag kickPushIsExecuting
+			-- transforma as tentativas seguintes em no-ops.
 			if attempt < kickPushRetryBurst and isKickPushTargetValid(targetPlayer) then
 				task.wait(kickPushBurstDelay)
 			end
 		end
+
+		-- Garantia final: se alguma tentativa falhou no meio, o personagem nao pode
+		-- ficar ancorado nem com colliders de fling presos no character.
+		task.delay(0.35, function()
+			pcall(function()
+				local char = LocalPlayer.Character
+				if not char then return end
+				local root = char:FindFirstChild("HumanoidRootPart")
+				if root then root.Anchored = false end
+				for _, obj in ipairs(char:GetChildren()) do
+					if obj.Name == "FlingCollider" or obj.Name == "FlingColliderGroup" then
+						obj:Destroy()
+					end
+				end
+			end)
+			pcall(resetCharacterPoseNoDeath)
+		end)
 	end)
 end
 
@@ -19523,6 +19781,66 @@ function nmSyncLabels()
 	end)
 end
 
+-- Depois de aplicar QUALQUER config, garante que o char nao ficou no ar por
+-- efeito de um toggle ligado/desligado. Modos que devem manter o char no ar
+-- (Fly, Freecam, Solo Dimension, No-Clip Solo) sao respeitados.
+--
+-- IMPORTANTE: nao teleportar o RootPart com raycast. O raycast a partir de
+-- root+10 apanha a primeira superficie para baixo (telhado, parede, peça
+-- invisivel) e colocava o personagem EM CIMA dela, a andar no ar. Aqui so
+-- limpamos o que mantinha o char suspenso e deixamos a gravidade do Roblox
+-- assentar os pes naturalmente.
+function nmGroundCharacterAfterConfig()
+	local function apply()
+		if (FlySystem and FlySystem.flying) or freeflyOn or freecamEnabled
+			or soloDimensionEnabled or noclipSoloEnabled then
+			return
+		end
+		-- Nao interfere com a trava de retorno do Kick Push.
+		if kickPushIsExecuting or kickPushReturnLock then return end
+		local char = LocalPlayer.Character
+		local root = char and char:FindFirstChild("HumanoidRootPart")
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if not root or not hum then return end
+		pcall(function()
+			-- Controladores de voo residuais (Fly/Noclip) mantinham o char no ar.
+			-- Varremos o personagem inteiro, nao so o RootPart.
+			for _, obj in ipairs(char:GetDescendants()) do
+				if obj:IsA("BodyVelocity") or obj:IsA("BodyGyro") or obj:IsA("BodyPosition")
+					or obj:IsA("BodyAngularVelocity") or obj:IsA("LinearVelocity")
+					or obj:IsA("AngularVelocity") or obj:IsA("BodyForce") then
+					pcall(function() obj:Destroy() end)
+				end
+			end
+			root.Anchored = false
+			root.AssemblyLinearVelocity = Vector3.zero
+			root.AssemblyAngularVelocity = Vector3.zero
+			root.RotVelocity = Vector3.zero
+
+			-- O estado Flying sobrevive ao Fly System e faz o avatar flutuar
+			-- mesmo sem nenhum controlador de velocidade. Devolve ao estado normal.
+			hum.PlatformStand = false
+			hum.Sit = false
+			hum.AutoRotate = true
+			pcall(function()
+				local state = hum:GetState()
+				if state == Enum.HumanoidStateType.Flying
+					or state == Enum.HumanoidStateType.Physics then
+					hum:ChangeState(Enum.HumanoidStateType.GettingUp)
+				elseif hum.FloorMaterial == Enum.Material.Air
+					and state ~= Enum.HumanoidStateType.Falling
+					and state ~= Enum.HumanoidStateType.Jumping then
+					hum:ChangeState(Enum.HumanoidStateType.Falling)
+				end
+			end)
+		end)
+	end
+	-- Repete nos primeiros instantes: alguns toggles aplicam efeito com delay.
+	task.delay(0.05, apply)
+	task.delay(0.25, apply)
+	task.delay(0.6, apply)
+end
+
 function nmApplySettings(cfg)
 	if type(cfg) ~= "table" then return end
 	if type(cfg.toggles) == "table" then
@@ -19578,6 +19896,7 @@ function nmApplySettings(cfg)
 			if plr.Character then pcall(refreshESPForPlayer, plr) end
 		end
 	end)
+	nmGroundCharacterAfterConfig()
 end
 
 function nmSaveProfile(name)
@@ -19640,6 +19959,7 @@ function nmLoadProfile(name)
 	nmRefreshProfiles()
 	nmSetStatus("loaded: " .. clean, Color3.fromRGB(170, 255, 170))
 	showMenuToast("Profile Loaded", clean, Color3.fromRGB(170, 220, 255))
+	nmGroundCharacterAfterConfig()
 	return true
 end
 
@@ -19744,6 +20064,8 @@ function nmResetToDefault()
 	nmSelected = nil
 	if nmNameInput then nmNameInput.Text = "" end
 	nmUpdateProfileHighlights()
+	-- O reset tambem desliga Fly/Boosts: garante que o char nao fica flutuando.
+	pcall(nmGroundCharacterAfterConfig)
 	nmSetStatus("menu resetado para o padrao (default)", Color3.fromRGB(170, 255, 170))
 	showMenuToast("Default Config", "Menu resetado para os valores padrao", Color3.fromRGB(170, 220, 255))
 end
