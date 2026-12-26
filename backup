@@ -454,7 +454,7 @@ autoRejoinEnabled = false
 
 -- Chat Spammer Config & State
 chatSpammerEnabled = false
-chatSpammerMessage = "Night Menu"
+chatSpammerMessage = "night Lunar"
 chatSpammerInterval = 2
 chatSpammerBind = nil
 chatSpammerBindString = "None"
@@ -6119,6 +6119,254 @@ local autoExecHideConn = nightRenderConnect(function()
 	end
 end)
 
+nmStoreFile = "night_menu_v2_profiles.json"
+function nmEmptyStore()
+	return {profiles = {}, ui = {}, last = nil}
+end
+
+-- Cache do store: uma leitura falha NUNCA pode apagar os perfis salvos.
+nmStoreCache = nil
+nmStorePath = nil
+
+-- Alguns executores trocam a raiz de arquivos entre lugares (jogos diferentes).
+-- Gravar/ler em mais de um caminho aumenta a chance do perfil sobreviver ao rejoin.
+function nmStorePaths()
+	local paths = {}
+	local function add(path)
+		if type(path) ~= "string" or path == "" then return end
+		for _, existing in ipairs(paths) do
+			if existing == path then return end
+		end
+		table.insert(paths, path)
+	end
+	add(nmStoreFile)
+	if type(makefolder) == "function" and type(isfolder) == "function" then
+		pcall(function()
+			if not isfolder("night_menu") then makefolder("night_menu") end
+		end)
+		add("night_menu/" .. nmStoreFile)
+	end
+	return paths
+end
+
+function nmReadStore()
+	-- O store em memoria e sempre o mais recente (ele e atualizado em nmWriteStore).
+	-- Reler o disco logo apos salvar pode devolver conteudo antigo em alguns executores.
+	if nmStoreCache then return nmStoreCache end
+	if not readfile then return nmEmptyStore() end
+	for _, path in ipairs(nmStorePaths()) do
+		local okContent, content = pcall(readfile, path)
+		if okContent and type(content) == "string" and content ~= "" then
+			local okData, data = pcall(function() return HttpService:JSONDecode(content) end)
+			if okData and type(data) == "table" then
+				if type(data.profiles) ~= "table" then data.profiles = {} end
+				if type(data.ui) ~= "table" then data.ui = {} end
+				nmStorePath = path
+				nmStoreCache = data
+				return data
+			end
+		end
+	end
+	return nmStoreCache or nmEmptyStore()
+end
+
+
+THEME_PRESETS = {
+	["Astrix Dark"] = {
+		sakura = {
+			primary = Color3.fromRGB(255, 145, 25),
+			secondary = Color3.fromRGB(255, 190, 100),
+			accent = Color3.fromRGB(255, 140, 0),
+			background = Color3.fromRGB(26, 27, 32),
+			surface = Color3.fromRGB(36, 37, 44),
+			surfaceLight = Color3.fromRGB(51, 52, 61),
+			buttonBg = Color3.fromRGB(45, 46, 54),
+			border = Color3.fromRGB(78, 79, 93),
+			text = Color3.fromRGB(255, 255, 255),
+			textMuted = Color3.fromRGB(178, 178, 188),
+		},
+		c = {
+			BgMain = Color3.fromRGB(26, 27, 32),
+			BgSidebar = Color3.fromRGB(30, 31, 37),
+			BgTopbar = Color3.fromRGB(26, 27, 32),
+			BgSection = Color3.fromRGB(36, 37, 44),
+			BgCard = Color3.fromRGB(43, 44, 52),
+			BgInput = Color3.fromRGB(50, 51, 60),
+			Purple = Color3.fromRGB(255, 145, 25),
+			PurpleDark = Color3.fromRGB(150, 78, 8),
+			PurpleGlow = Color3.fromRGB(255, 190, 90),
+			PurpleLine = Color3.fromRGB(120, 64, 10),
+			Pink = Color3.fromRGB(255, 145, 25),
+			TxtWhite = Color3.fromRGB(255, 255, 255),
+			TxtMid = Color3.fromRGB(222, 223, 230),
+			TxtDim = Color3.fromRGB(192, 193, 202),
+			Divider = Color3.fromRGB(74, 75, 88),
+			DividerSoft = Color3.fromRGB(57, 58, 69),
+			ToggleOff = Color3.fromRGB(68, 69, 80),
+			ToggleOn = Color3.fromRGB(255, 140, 0),
+			SliderBg = Color3.fromRGB(54, 55, 65),
+			DropBorder = Color3.fromRGB(92, 93, 107),
+			ActiveTabBg = Color3.fromRGB(255, 150, 20),
+			TabHover = Color3.fromRGB(45, 46, 55),
+			BindBg = Color3.fromRGB(45, 46, 55),
+			BindActive = Color3.fromRGB(145, 82, 14),
+			Accent = Color3.fromRGB(255, 150, 20),
+		},
+	},
+	["night Lunar"] = {
+		sakura = {
+			primary = Color3.fromRGB(151,105,255),
+			secondary = Color3.fromRGB(206,184,255),
+			accent = Color3.fromRGB(255,145,25),
+			background = Color3.fromRGB(19,18,29),
+			surface = Color3.fromRGB(28,24,44),
+			surfaceLight = Color3.fromRGB(56,39,89),
+			buttonBg = Color3.fromRGB(43,44,52),
+			border = Color3.fromRGB(74,75,88),
+			text = Color3.fromRGB(255,255,255),
+			textMuted = Color3.fromRGB(170,172,185),
+		},
+		c = {
+			BgMain = Color3.fromRGB(19,18,29),
+			BgSidebar = Color3.fromRGB(28,24,44),
+			BgTopbar = Color3.fromRGB(64,40,107),
+			BgSection = Color3.fromRGB(28,24,44),
+			BgCard = Color3.fromRGB(34,28,51),
+			BgInput = Color3.fromRGB(43,44,52),
+			Purple = Color3.fromRGB(151,105,255),
+			PurpleDark = Color3.fromRGB(64,40,107),
+			PurpleGlow = Color3.fromRGB(206,184,255),
+			PurpleLine = Color3.fromRGB(123,71,255),
+			Pink = Color3.fromRGB(177,77,221),
+			TxtWhite = Color3.fromRGB(255,255,255),
+			TxtMid = Color3.fromRGB(206,184,255),
+			TxtDim = Color3.fromRGB(170,172,185),
+			Divider = Color3.fromRGB(89,68,132),
+			DividerSoft = Color3.fromRGB(53,49,71),
+			ToggleOff = Color3.fromRGB(66,55,91),
+			ToggleOn = Color3.fromRGB(140,90,255),
+			SliderBg = Color3.fromRGB(62,48,88),
+			DropBorder = Color3.fromRGB(151,105,255),
+			ActiveTabBg = Color3.fromRGB(109,61,202),
+			TabHover = Color3.fromRGB(56,39,89),
+			BindBg = Color3.fromRGB(56,39,89),
+			BindActive = Color3.fromRGB(123,71,255),
+			Accent = Color3.fromRGB(140,90,255),
+		},
+	},
+	["Ocean"] = {
+		sakura = {
+			primary = Color3.fromRGB(122, 210, 255),
+			secondary = Color3.fromRGB(184, 235, 255),
+			accent = Color3.fromRGB(77, 156, 198),
+			background = Color3.fromRGB(7, 18, 28),
+			surface = Color3.fromRGB(12, 28, 40),
+			surfaceLight = Color3.fromRGB(21, 43, 58),
+			buttonBg = Color3.fromRGB(16, 34, 47),
+			border = Color3.fromRGB(73, 119, 145),
+			text = Color3.fromRGB(235, 247, 255),
+			textMuted = Color3.fromRGB(146, 182, 200),
+		},
+		c = {
+			BgMain = Color3.fromRGB(7, 18, 28),
+			BgSidebar = Color3.fromRGB(10, 24, 35),
+			BgTopbar = Color3.fromRGB(7, 18, 28),
+			BgSection = Color3.fromRGB(12, 28, 40),
+			BgCard = Color3.fromRGB(16, 34, 47),
+			BgInput = Color3.fromRGB(21, 43, 58),
+			Purple = Color3.fromRGB(122, 210, 255),
+			PurpleDark = Color3.fromRGB(73, 119, 145),
+			PurpleGlow = Color3.fromRGB(184, 235, 255),
+			PurpleLine = Color3.fromRGB(108, 174, 205),
+			Pink = Color3.fromRGB(122, 210, 255),
+			TxtWhite = Color3.fromRGB(235, 247, 255),
+			TxtMid = Color3.fromRGB(204, 228, 240),
+			TxtDim = Color3.fromRGB(146, 182, 200),
+			Divider = Color3.fromRGB(45, 74, 92),
+			DividerSoft = Color3.fromRGB(25, 49, 63),
+			ToggleOff = Color3.fromRGB(71, 98, 117),
+			ToggleOn = Color3.fromRGB(122, 210, 255),
+			SliderBg = Color3.fromRGB(22, 45, 60),
+			DropBorder = Color3.fromRGB(108, 174, 205),
+			ActiveTabBg = Color3.fromRGB(21, 43, 58),
+			TabHover = Color3.fromRGB(16, 34, 47),
+			BindBg = Color3.fromRGB(16, 34, 47),
+			BindActive = Color3.fromRGB(55, 96, 124),
+			Accent = Color3.fromRGB(122, 210, 255),
+		},
+	},
+	["Crimson"] = {
+		sakura = {
+			primary = Color3.fromRGB(255, 120, 140),
+			secondary = Color3.fromRGB(255, 196, 205),
+			accent = Color3.fromRGB(188, 80, 95),
+			background = Color3.fromRGB(28, 9, 14),
+			surface = Color3.fromRGB(40, 14, 20),
+			surfaceLight = Color3.fromRGB(58, 21, 30),
+			buttonBg = Color3.fromRGB(48, 18, 25),
+			border = Color3.fromRGB(130, 68, 78),
+			text = Color3.fromRGB(255, 241, 244),
+			textMuted = Color3.fromRGB(199, 159, 166),
+		},
+		c = {
+			BgMain = Color3.fromRGB(28, 9, 14),
+			BgSidebar = Color3.fromRGB(34, 11, 16),
+			BgTopbar = Color3.fromRGB(28, 9, 14),
+			BgSection = Color3.fromRGB(40, 14, 20),
+			BgCard = Color3.fromRGB(48, 18, 25),
+			BgInput = Color3.fromRGB(58, 21, 30),
+			Purple = Color3.fromRGB(255, 120, 140),
+			PurpleDark = Color3.fromRGB(130, 68, 78),
+			PurpleGlow = Color3.fromRGB(255, 196, 205),
+			PurpleLine = Color3.fromRGB(198, 91, 108),
+			Pink = Color3.fromRGB(255, 120, 140),
+			TxtWhite = Color3.fromRGB(255, 241, 244),
+			TxtMid = Color3.fromRGB(235, 211, 215),
+			TxtDim = Color3.fromRGB(199, 159, 166),
+			Divider = Color3.fromRGB(96, 45, 56),
+			DividerSoft = Color3.fromRGB(63, 27, 35),
+			ToggleOff = Color3.fromRGB(123, 80, 89),
+			ToggleOn = Color3.fromRGB(255, 120, 140),
+			SliderBg = Color3.fromRGB(62, 25, 33),
+			DropBorder = Color3.fromRGB(198, 91, 108),
+			ActiveTabBg = Color3.fromRGB(58, 21, 30),
+			TabHover = Color3.fromRGB(48, 18, 25),
+			BindBg = Color3.fromRGB(48, 18, 25),
+			BindActive = Color3.fromRGB(103, 49, 61),
+			Accent = Color3.fromRGB(255, 120, 140),
+		},
+	},
+}
+
+function nmReadThemeFile()
+    if type(readfile) ~= "function" then return nil end
+    local ok, value = pcall(readfile, "night_menu_theme.txt")
+    if ok and type(value) == "string" then
+        local name = value:match("^%s*(.-)%s*$")
+        if THEME_PRESETS[name] then return name end
+    end
+end
+
+function nmRememberTheme(name)
+    if not THEME_PRESETS[name] then return false end
+    if type(writefile) == "function" then
+        pcall(writefile,"night_menu_theme.txt",name)
+    end
+    local ok, saved = pcall(saveLibrarySettings)
+    local stored = nmReadThemeFile()
+    if stored then return stored == name end
+    return ok and saved and type(readfile) == "function"
+end
+
+function nmPreferredTheme()
+    local stored = nmReadThemeFile()
+    if stored then return stored end
+    local store = nmReadStore()
+    local name = store.ui and store.ui.themeName
+    if name == "Night Loader" then name = "night Lunar" end
+    return THEME_PRESETS[name] and name or "night Lunar"
+end
+currentThemeName = nmPreferredTheme()
 local function showAutoExecPrompt()
 	local promptGui = New("ScreenGui", {
 		Name = "NightAutoExecPrompt",
@@ -6137,14 +6385,63 @@ local function showAutoExecPrompt()
 	}, promptGui)
 
 	local card = New("Frame", {
-		BackgroundColor3 = C.BgCard,
+		BackgroundColor3 = Color3.new(1,1,1),
 		BorderSizePixel = 0,
 		Position = UDim2.new(0.5, -190, 0.5, -95),
 		Size = UDim2.new(0, 380, 0, 190),
 		ZIndex = 5,
 	}, dim)
-	Corner(12, card)
-	local strokePrompt = Stroke(C.Divider, 1, card)
+	Corner(18, card)
+	    do
+        local inputService = game:GetService("UserInputService")
+        local handle = New("Frame", {
+            Name = "DragHandle", Active = true, BackgroundTransparency = 1,
+            Size = UDim2.new(1,0,0,44), ZIndex = 9,
+        }, card)
+        local scale = New("UIScale", {Scale = 1}, card)
+        local pointer, grab, offset
+        local function place(pos)
+            local size = dim.AbsoluteSize
+            if size.X <= 0 or size.Y <= 0 then return end
+            scale.Scale = math.min(1, size.X/396, size.Y/206)
+            local space = size - Vector2.new(380,190)*scale.Scale
+            local target = pos or space*0.5
+            offset = Vector2.new(math.clamp(target.X,0,math.max(0,space.X)),
+                math.clamp(target.Y,0,math.max(0,space.Y)))
+            card.Position = UDim2.fromOffset(offset.X,offset.Y)
+        end
+        place()
+        dim:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+            pointer = nil
+            place(offset)
+        end)
+        handle.InputBegan:Connect(function(input)
+            if pointer or not offset then return end
+            if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+                pointer = input
+                grab = Vector2.new(input.Position.X,input.Position.Y) - offset
+            end
+        end)
+        local move = inputService.InputChanged:Connect(function(input)
+            if not pointer then return end
+            local mouse = pointer.UserInputType == Enum.UserInputType.MouseButton1
+            if (mouse and input.UserInputType == Enum.UserInputType.MouseMovement) or (not mouse and input == pointer) then
+                place(Vector2.new(input.Position.X,input.Position.Y) - grab)
+            end
+        end)
+        local finish = inputService.InputEnded:Connect(function(input)
+            if input == pointer or (pointer and pointer.UserInputType == Enum.UserInputType.MouseButton1
+                and input.UserInputType == Enum.UserInputType.MouseButton1) then pointer = nil end
+        end)
+        local blur = inputService.WindowFocusReleased:Connect(function() pointer = nil end)
+        card.Destroying:Connect(function()
+            pointer = nil
+            move:Disconnect()
+            finish:Disconnect()
+            blur:Disconnect()
+        end)
+    end
+    local strokePrompt = Stroke(Color3.fromRGB(151,105,255), 1, card)
 	strokePrompt.Transparency = 0.25
 
 	New("TextLabel", {
@@ -6165,15 +6462,15 @@ local function showAutoExecPrompt()
 		Size = UDim2.new(1, -36, 0, 40),
 		Font = Enum.Font.Gotham,
 		TextSize = 12,
-		TextColor3 = C.TxtDim,
+		TextColor3 = Color3.fromRGB(206,184,255),
 		TextWrapped = true,
 		TextXAlignment = Enum.TextXAlignment.Left,
-		Text = "Queres que o Night Menu abra automaticamente quando entrares noutra experiencia?",
+		Text = "Queres que o night Lunar abra automaticamente quando entrares noutra experiência?",
 		ZIndex = 6,
 	}, card)
 
 	local yesBtn = New("TextButton", {
-		BackgroundColor3 = C.Purple,
+		BackgroundColor3 = Color3.new(1,1,1),
 		BorderSizePixel = 0,
 		Position = UDim2.new(0, 18, 0, 100),
 		Size = UDim2.new(0.5, -24, 0, 34),
@@ -6187,19 +6484,19 @@ local function showAutoExecPrompt()
 	Corner(8, yesBtn)
 
 	local noBtn = New("TextButton", {
-		BackgroundColor3 = C.BgInput,
+		BackgroundColor3 = Color3.fromRGB(56,39,89),
 		BorderSizePixel = 0,
 		Position = UDim2.new(0.5, 6, 0, 100),
 		Size = UDim2.new(0.5, -24, 0, 34),
 		Font = Enum.Font.GothamBold,
 		TextSize = 13,
 		TextColor3 = C.TxtWhite,
-		Text = "Nao",
+		Text = "Não",
 		AutoButtonColor = false,
 		ZIndex = 6,
 	}, card)
 	Corner(8, noBtn)
-	Stroke(C.Divider, 1, noBtn).Transparency = 0.3
+	Stroke(Color3.fromRGB(151,105,255), 1, noBtn).Transparency = 0.3
 
 	New("TextLabel", {
 		BackgroundTransparency = 1,
@@ -6207,13 +6504,61 @@ local function showAutoExecPrompt()
 		Size = UDim2.new(1, -36, 0, 18),
 		Font = Enum.Font.Gotham,
 		TextSize = 10,
-		TextColor3 = C.TxtDim,
+		TextColor3 = Color3.fromRGB(206,184,255),
 		TextXAlignment = Enum.TextXAlignment.Left,
-		Text = "Podes mudar depois na aba Theme.",
+		Text = "Podes alterar esta opção na aba Tema.",
 		ZIndex = 6,
 	}, card)
 
-	local function close(enabled)
+	    local rgb = Color3.fromRGB
+    local function gradient(target, angle, first, middle, last)
+        New("UIGradient", {
+            Rotation = angle,
+            Color = ColorSequence.new({
+                ColorSequenceKeypoint.new(0, first),
+                ColorSequenceKeypoint.new(0.53, middle),
+                ColorSequenceKeypoint.new(1, last),
+            }),
+        }, target)
+    end
+    gradient(card,80,rgb(64,40,107),rgb(28,24,44),rgb(19,18,29))
+    gradient(yesBtn,0,rgb(123,71,255),rgb(177,77,221),rgb(255,144,42))
+    yesBtn.TextTransparency = 1
+    New("TextLabel",{
+        BackgroundTransparency = 1, Size = UDim2.fromScale(1,1),
+        Text = yesBtn.Text, TextSize = 13, TextColor3 = rgb(255,255,255), ZIndex = 7,
+    },yesBtn)
+    noBtn.TextColor3 = rgb(206,184,255)
+    New("TextLabel",{
+        BackgroundTransparency = 1, Position = UDim2.new(1,-150,0,16),
+        Size = UDim2.fromOffset(132,24), TextXAlignment = Enum.TextXAlignment.Right,
+        Text = currentThemeName, TextSize = 12, TextColor3 = rgb(206,184,255), ZIndex = 6,
+    },card)
+    local line = New("Frame",{
+        BackgroundColor3 = rgb(255,255,255), BorderSizePixel = 0,
+        Position = UDim2.fromOffset(18,44), Size = UDim2.new(1,-36,0,1), ZIndex = 6,
+    },card)
+    gradient(line,0,rgb(123,71,255),rgb(177,77,221),rgb(255,144,42))
+        if currentThemeName ~= "night Lunar" then
+        local colors = THEME_PRESETS[currentThemeName].c
+        card:FindFirstChildOfClass("UIGradient"):Destroy()
+        yesBtn:FindFirstChildOfClass("UIGradient"):Destroy()
+        line:FindFirstChildOfClass("UIGradient"):Destroy()
+        card.BackgroundColor3 = colors.BgCard
+        strokePrompt.Color = colors.Purple
+        line.BackgroundColor3 = colors.Purple
+        yesBtn.BackgroundColor3 = colors.Purple
+        yesBtn:FindFirstChildOfClass("TextLabel").TextColor3 = colors.BgMain
+        noBtn.BackgroundColor3 = colors.BgInput
+        noBtn.TextColor3 = colors.TxtWhite
+        noBtn:FindFirstChildOfClass("UIStroke").Color = colors.Divider
+        for _,label in ipairs(card:GetChildren()) do
+            if label:IsA("TextLabel") then
+                label.TextColor3 = label.TextSize >= 17 and colors.TxtWhite or colors.TxtMid
+            end
+        end
+    end
+    local function close(enabled)
 		autoExecChoicePending = false
 		if autoExecHideConn then autoExecHideConn:Disconnect() end
 		pcall(function() promptGui:Destroy() end)
@@ -6330,7 +6675,7 @@ function showMenuToast(titleText, bodyText, accentColor)
 		TextSize = 13,
 		TextColor3 = C.TxtWhite,
 		TextXAlignment = Enum.TextXAlignment.Left,
-		Text = titleText or "Night Menu",
+		Text = titleText or "night Lunar",
 		ZIndex = 10000042,
 	}, toast)
 
@@ -6369,7 +6714,7 @@ local toggleBindActions = {}
 local toggleBindGetters = {}
 nmToggles = {}
 nmBinds = {}
-nmStoreFile = "night_menu_v2_profiles.json"
+
 nmProfiles = {}
 nmSelected = nil
 nmStatusLabel = nil
@@ -6423,7 +6768,7 @@ multiWaypointTpNextBtn = nil
 multiWaypointClearBtn = nil
 multiWaypointTpBindTitleLabel = nil
 multiWaypointTpBindDescLabel = nil
-currentThemeName = "Astrix Dark"
+-- Tema já lido antes da janela inicial.
 currentThemeStyle = "Chunky"
 autoExecuteEnabled = true
 -- Mesmo sistema do Night Hub (Dungeon Quest): reexecuta por link raw no teleporte
@@ -6622,6 +6967,7 @@ PAGE_LOCALIZED_TEXT = {
 			config_name_placeholder = "Inserir nome da config",
 			config_code_placeholder = "O texto Lua exportado aparece aqui. Cole o texto Lua aqui para importar.",
 			save_button = "Salvar",
+			save_profile_button = "Guardar perfil", clear_button = "Limpar nome", reset_default_button = "Repor padrões",
 			load_button = "Carregar",
 			delete_button = "Excluir",
 			reload_button = "Recarregar",
@@ -6704,6 +7050,7 @@ PAGE_LOCALIZED_TEXT = {
 			config_name_placeholder = "Insert config name",
 			config_code_placeholder = "Exported Lua text appears here. Paste Lua text here to import.",
 			save_button = "Save",
+			save_profile_button = "Save profile", clear_button = "Clear name", reset_default_button = "Reset defaults",
 			load_button = "Load",
 			delete_button = "Delete",
 			reload_button = "Reload",
@@ -6786,6 +7133,7 @@ PAGE_LOCALIZED_TEXT = {
 			config_name_placeholder = "Insérer le nom de la config",
 			config_code_placeholder = "Le texte Lua exporté apparaît ici. Collez le texte Lua ici pour importer.",
 			save_button = "Sauvegarder",
+			save_profile_button = "Enregistrer", clear_button = "Effacer le nom", reset_default_button = "Réinitialiser",
 			load_button = "Charger",
 			delete_button = "Supprimer",
 			reload_button = "Recharger",
@@ -6868,6 +7216,7 @@ PAGE_LOCALIZED_TEXT = {
 			config_name_placeholder = "Insertar nombre de config",
 			config_code_placeholder = "El texto Lua exportado aparece aquí. Pega el texto Lua aquí para importar.",
 			save_button = "Guardar",
+			save_profile_button = "Guardar perfil", clear_button = "Borrar nombre", reset_default_button = "Restablecer",
 			load_button = "Cargar",
 			delete_button = "Eliminar",
 			reload_button = "Recargar",
@@ -7404,26 +7753,46 @@ header = New("Frame", {
   BorderSizePixel = 0,
   Size = UDim2.new(1, 0, 0, 42),
 }, mainFrame)
+Corner(14, header)
 -- Blue accent line at bottom of header
 headerLine = New("Frame", {
   BackgroundColor3 = Color3.fromRGB(35, 35, 45),
   BackgroundTransparency = 0.5,
   BorderSizePixel = 0,
-  Position = UDim2.new(0, 0, 1, -1),
-  Size = UDim2.new(1, 0, 0, 1),
+  Position = UDim2.new(0, 14, 1, -1),
+  Size = UDim2.new(1, -28, 0, 1),
 }, header)
 
+-- Nome da paleta e informação do painel em camadas separadas.
 title = New("TextLabel", {
-  Text = "Night  |  Mod Menu  |  discord.gg/night",
-  TextSize = 13,
-  Font = Enum.Font.GothamBold,
-  TextColor3 = C.TxtWhite,
-  BackgroundTransparency = 1,
-  Position = UDim2.new(0, 18, 0, 0),
-  Size = UDim2.new(0.72, 0, 1, 0),
-  TextXAlignment = Enum.TextXAlignment.Left,
-  TextYAlignment = Enum.TextYAlignment.Center,
+    Name = "ActiveThemeName", Text = currentThemeName, TextSize = 14,
+    TextColor3 = C.TxtWhite, BackgroundTransparency = 1,
+    Position = UDim2.new(0, 29, 0, 0), Size = UDim2.new(0, 96, 1, 0),
+    TextXAlignment = Enum.TextXAlignment.Left,
 }, header)
+do
+    local function fitThemeTitle()
+        title.Size = UDim2.new(0, math.ceil(game:GetService("TextService"):GetTextSize(title.Text, title.TextSize, title.Font, Vector2.new(500, 60)).X) + 2, 1, 0)
+    end
+    title:GetPropertyChangedSignal("Text"):Connect(fitThemeTitle)
+    title:GetPropertyChangedSignal("TextSize"):Connect(fitThemeTitle)
+    fitThemeTitle()
+    local dot = New("Frame", {
+        Name = "PaletteDot", BackgroundColor3 = C.PurpleGlow, BorderSizePixel = 0,
+        Position = UDim2.new(0, 14, 0.5, -3), Size = UDim2.fromOffset(6,6),
+    },header)
+    Corner(3,dot)
+    New("Frame", {
+        BackgroundColor3 = C.TxtMid, BackgroundTransparency = 0.6, BorderSizePixel = 0,
+        Position = UDim2.new(1,12,0.5,-7), Size = UDim2.fromOffset(1,14),
+    },title)
+    New("TextLabel", {
+        Name = "PanelInfo", Text = "Mod Menu   ·   discord.gg/night",
+        BackgroundTransparency = 1, TextSize = 12, TextColor3 = C.TxtMid,
+        Position = UDim2.new(1,25,0,0), Size = UDim2.new(0,214,1,0),
+        TextXAlignment = Enum.TextXAlignment.Left,
+    },title)
+end
 
 local menuExpandedSize = UDim2.new(0, 960, 0, 600)
 local menuExpandedPosition = UDim2.new(0.5, -480, 0.5, -300)
@@ -7885,7 +8254,7 @@ verticalMenuPadding = New("UIPadding", {
 
 -- Vertical menu title
 verticalMenuTitle = New("TextLabel", {
-  Text = "Night Menu",
+  Text = currentThemeName,
   TextSize = 18,
   Font = Enum.Font.GothamBold,
   TextColor3 = C.TxtWhite,
@@ -7983,32 +8352,17 @@ sidebar = New("Frame", {
 	Name = "Sidebar",
 	BackgroundColor3 = Color3.fromRGB(12, 12, 16),
 	BorderSizePixel = 0,
-	Position = UDim2.new(0, 0, 0, 42),
-	Size = UDim2.new(0, 200, 1, -42),
+	Position = UDim2.new(0, 0, 0, 50),
+	Size = UDim2.new(0, 200, 1, -50),
 	ClipsDescendants = false,
 }, mainFrame)
--- Right border separator
-New("Frame", {
-	BackgroundColor3 = Color3.fromRGB(30, 30, 38),
-	BackgroundTransparency = 0.5,
-	BorderSizePixel = 0,
-	Position = UDim2.new(1, -1, 0, 0),
-	Size = UDim2.new(0, 1, 1, 0),
-}, sidebar)
--- Left accent stripe
-New("Frame", {
-	BackgroundColor3 = C.Purple,
-	BackgroundTransparency = 0.3,
-	BorderSizePixel = 0,
-	Position = UDim2.new(0, 0, 0, 0),
-	Size = UDim2.new(0, 2, 1, 0),
-}, sidebar)
+Corner(14, sidebar)
 
 -- ========= USER PROFILE SECTION =========
 -- USER section header
 userSectionHeader = New("TextLabel", {
 	Name = "UserHeader",
-	Text = "  USER",
+	Text = "    USER",
 	TextSize = 11,
 	Font = Enum.Font.GothamBold,
 	TextColor3 = Color3.fromRGB(140, 140, 155),
@@ -8062,7 +8416,8 @@ userNameLabel = New("TextLabel", {
 	TextColor3 = Color3.fromRGB(255, 255, 255),
 	TextXAlignment = Enum.TextXAlignment.Left,
 	TextYAlignment = Enum.TextYAlignment.Center,
-	Text = "Night Menu",
+	Text = Players.LocalPlayer.DisplayName,
+    TextTruncate = Enum.TextTruncate.AtEnd,
 }, userProfileSection)
 
 -- Online status indicator
@@ -8196,6 +8551,7 @@ content = New("Frame", {
 	Position = UDim2.new(0, 200, 0, 42),
 	Size = UDim2.new(1, -200, 1, -42),
 }, mainFrame)
+Corner(14, content)
 Pad(14, 18, 24, 24, content)
 
 
@@ -8221,7 +8577,7 @@ function createPage(name)
 		CanvasSize = UDim2.new(0, 0, 0, 0),
 		AutomaticCanvasSize = Enum.AutomaticSize.Y,
 	}, content)
-	ListLayout(8, page)
+	ListLayout(6, page)
 	Pad(PAGE_PADDING_TOP, PAGE_PADDING_BOTTOM, PAGE_PADDING_LEFT, PAGE_PADDING_RIGHT, page)
 	pages[name] = page
 	return page
@@ -8252,7 +8608,7 @@ function createTab(name, text, icon, order)
 		Text = text,
 		TextSize = 13,
 		Font = Enum.Font.GothamBold,
-		TextColor3 = active and Color3.fromRGB(30, 18, 3) or Color3.fromRGB(205, 206, 214),
+		TextColor3 = active and (currentThemeName == "night Lunar" and C.TxtWhite or Color3.fromRGB(30, 18, 3)) or (currentThemeName == "night Lunar" and C.TxtMid or Color3.fromRGB(205, 206, 214)),
 		BackgroundTransparency = 1,
 		Position = UDim2.new(0, 14, 0, 0),
 		Size = UDim2.new(1, -20, 1, 0),
@@ -8267,7 +8623,7 @@ function createTab(name, text, icon, order)
 	tab.MouseLeave:Connect(function()
 		if currentTab ~= name then
 			UI_Tween(tab, {BackgroundTransparency = 1, BackgroundColor3 = C.BgSidebar}, 0.15)
-			UI_Tween(tabLabel, {TextColor3 = Color3.fromRGB(205, 206, 214)}, 0.15)
+			UI_Tween(tabLabel, {TextColor3 = (currentThemeName == "night Lunar" and C.TxtMid or Color3.fromRGB(205, 206, 214))}, 0.15)
 		end
 	end)
 	tab.MouseButton1Click:Connect(function() setTab(name) end)
@@ -8281,14 +8637,14 @@ function setTab(tabName)
 		local indicator = tabData[5]
 		if name == tabName then
 			UI_Tween(tab, {BackgroundColor3 = C.ActiveTabBg, BackgroundTransparency = 0.0}, 0.2)
-			UI_Tween(label, {TextColor3 = Color3.fromRGB(30, 18, 3)}, 0.2)
+			UI_Tween(label, {TextColor3 = (currentThemeName == "night Lunar" and C.TxtWhite or Color3.fromRGB(30, 18, 3))}, 0.2)
 			if indicator then indicator.Visible = true indicator.BackgroundTransparency = 0 end
 			pages[name].Visible = true
 			pages[name].CanvasPosition = Vector2.new(0, 0)
 			currentTab = name
 		else
 			UI_Tween(tab, {BackgroundTransparency = 1, BackgroundColor3 = C.BgSidebar}, 0.2)
-			UI_Tween(label, {TextColor3 = Color3.fromRGB(205, 206, 214)}, 0.2)
+			UI_Tween(label, {TextColor3 = (currentThemeName == "night Lunar" and C.TxtMid or Color3.fromRGB(205, 206, 214))}, 0.2)
 			if indicator then indicator.Visible = false indicator.BackgroundTransparency = 1 end
 			pages[name].Visible = false
 		end
@@ -8478,7 +8834,7 @@ utilRoot.Parent = miscSubPages.MISC
 
 utilRootLayout = Instance.new("UIListLayout")
 utilRootLayout.SortOrder = Enum.SortOrder.LayoutOrder
-utilRootLayout.Padding = UDim.new(0, 12)
+utilRootLayout.Padding = UDim.new(0, 6)
 utilRootLayout.Parent = utilRoot
 
 -- KEYBINDS page root
@@ -8492,7 +8848,7 @@ keybindsRoot.Parent = keybindsPage
 
 keybindsRootLayout = Instance.new("UIListLayout")
 keybindsRootLayout.SortOrder = Enum.SortOrder.LayoutOrder
-keybindsRootLayout.Padding = UDim.new(0, 12)
+keybindsRootLayout.Padding = UDim.new(0, 6)
 keybindsRootLayout.Parent = keybindsRoot
 
 function refreshUtilCanvas()
@@ -8521,7 +8877,7 @@ infoRoot.Parent = infoPage
 
 infoRootLayout = Instance.new("UIListLayout")
 infoRootLayout.SortOrder = Enum.SortOrder.LayoutOrder
-infoRootLayout.Padding = UDim.new(0, 14)
+infoRootLayout.Padding = UDim.new(0, 6)
 infoRootLayout.Parent = infoRoot
 
 function mapCountryName(code)
@@ -9060,7 +9416,7 @@ function createCategory(parent, titleText)
 		PaddingRight = UDim.new(0, 0),
 	}, contentFrame)
 	local contentLayout = Instance.new("UIListLayout")
-	contentLayout.Padding = UDim.new(0, 8)
+	contentLayout.Padding = UDim.new(0, 6)
 	contentLayout.SortOrder = Enum.SortOrder.LayoutOrder
 	contentLayout.Parent = contentFrame
 	local function updateSize()
@@ -9076,7 +9432,7 @@ configCategory = createCategory(configPage, "Config")
 configInfoCard = New("Frame", {
 	BackgroundColor3 = C.BgCard,
 	BorderSizePixel = 0,
-	Size = UDim2.new(1, 0, 0, 710),
+	Size = UDim2.new(1, 0, 0, 614),
 }, configCategory)
 Corner(12, configInfoCard)
 Stroke(C.Divider, 1, configInfoCard).Transparency = 0.2
@@ -9161,24 +9517,42 @@ New("UIPadding", {
 	PaddingRight = UDim.new(0, 8),
 }, nmListScroll)
 
+function nmStyleConfigButton(button, key, hover)
+    local primary = key == "save_profile"
+    local danger = key == "delete" or key == "unload"
+    local fill = primary and C.BindActive or C.BindBg
+    local text = C.TxtWhite
+    if currentThemeName == "night Lunar" then
+        fill = primary and C.ActiveTabBg or (danger and Color3.fromRGB(66,34,57) or C.BindBg)
+    end
+    if danger then text = Color3.fromRGB(255,168,181) end
+    button.BackgroundColor3 = hover and fill:Lerp(Color3.new(1,1,1),0.12) or fill
+    button.TextColor3 = text
+    local border = button:FindFirstChildOfClass("UIStroke")
+    border.Color = danger and Color3.fromRGB(211,99,130) or C.Purple
+    border.Transparency = hover and 0.1 or 0.5
+end
+
 function nmMakeButton(parent, buttonText, xScale, yOffset, widthScale, callback)
-	local buttonColor = buttonText == "SAVE PROFILE" and C.Purple or C.BgInput
-	local button = New("TextButton", {
-		BackgroundColor3 = buttonColor,
-		BorderSizePixel = 0,
-		Position = UDim2.new(xScale, 0, 0, yOffset),
-		Size = UDim2.new(widthScale or 0.32, 0, 0, 32),
-		Font = Enum.Font.GothamBold,
-		TextSize = 12,
-		TextColor3 = C.TxtWhite,
-		Text = buttonText,
-		AutoButtonColor = false,
-	}, parent)
-	Corner(6, button)
-	Stroke(C.Divider, 1, button).Transparency = 0.25
-	button.MouseButton1Click:Connect(callback)
-	configActionButtons[button] = slugifyText(buttonText)
-	return button
+    local key = slugifyText(buttonText)
+    local button = New("TextButton", {
+        Name = "Config_" .. key,
+        BorderSizePixel = 0,
+        Position = UDim2.new(xScale, xScale > 0 and 3 or 0, 0, yOffset),
+        Size = UDim2.new(widthScale, -3, 0, 38),
+        TextSize = 13,
+        Text = getPageText("config",key .. "_button",buttonText),
+        AutoButtonColor = false,
+    }, parent)
+    Corner(10, button)
+    local border = Stroke(C.Purple, 1, button)
+    border.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+    nmStyleConfigButton(button,key,false)
+    button.MouseEnter:Connect(function() nmStyleConfigButton(button,key,true) end)
+    button.MouseLeave:Connect(function() nmStyleConfigButton(button,key,false) end)
+    button.MouseButton1Click:Connect(callback)
+    configActionButtons[button] = key
+    return button
 end
 
 function createTeleportActionButton(parent, buttonText, position, size, callback)
@@ -9896,7 +10270,7 @@ actionsContainer.BackgroundTransparency = 1
 actionsContainer.Parent = actionsContentWrap
 
 actionsLayout = Instance.new("UIListLayout")
-actionsLayout.Padding = UDim.new(0, 12)
+actionsLayout.Padding = UDim.new(0, 6)
 actionsLayout.Parent = actionsContainer
 
 -- Estados dos toggles
@@ -10432,7 +10806,7 @@ espVisualContent.BackgroundTransparency = 1
 espVisualContent.Parent = espVisualSub
 
 espVisualLayout = Instance.new("UIListLayout")
-espVisualLayout.Padding = UDim.new(0, 10)
+espVisualLayout.Padding = UDim.new(0, 6)
 espVisualLayout.Parent = espVisualContent
 
 espToggle = createToggle(espVisualContent, "Esp", function(enabled)
@@ -10626,7 +11000,7 @@ espBoxesContent.BackgroundTransparency = 1
 espBoxesContent.Parent = espBoxesSub
 
 espBoxesLayout = Instance.new("UIListLayout")
-espBoxesLayout.Padding = UDim.new(0, 10)
+espBoxesLayout.Padding = UDim.new(0, 6)
 espBoxesLayout.Parent = espBoxesContent
 
 -- Box 3D: Toggle + Cor (com padding aumentado)
@@ -10823,7 +11197,7 @@ espConfigContent.BackgroundTransparency = 1
 espConfigContent.Parent = espConfigSub
 
 espConfigLayout = Instance.new("UIListLayout")
-espConfigLayout.Padding = UDim.new(0, 10)
+espConfigLayout.Padding = UDim.new(0, 6)
 espConfigLayout.Parent = espConfigContent
 
 -- Configurações avançadas (com padding aumentado)
@@ -11320,7 +11694,7 @@ npcEspContent.BackgroundTransparency = 1
 npcEspContent.Parent = npcEspSub
 
 npcEspLayout = Instance.new("UIListLayout")
-npcEspLayout.Padding = UDim.new(0, 10)
+npcEspLayout.Padding = UDim.new(0, 6)
 npcEspLayout.Parent = npcEspContent
 
 npcEspPadding = Instance.new("UIPadding")
@@ -11647,7 +12021,7 @@ npcEspConfigContent.BackgroundTransparency = 1
 npcEspConfigContent.Parent = npcEspConfigSub
 
 npcEspConfigLayout = Instance.new("UIListLayout")
-npcEspConfigLayout.Padding = UDim.new(0, 10)
+npcEspConfigLayout.Padding = UDim.new(0, 6)
 npcEspConfigLayout.Parent = npcEspConfigContent
 
 -- NPC Mode: Cheio/Bordas
@@ -11976,7 +12350,7 @@ silentTogglesHolder = New("Frame", {
 	AutomaticSize = Enum.AutomaticSize.Y,
 }, silentCard)
 silentTogglesLayout = Instance.new("UIListLayout")
-silentTogglesLayout.Padding = UDim.new(0, 8)
+silentTogglesLayout.Padding = UDim.new(0, 6)
 silentTogglesLayout.SortOrder = Enum.SortOrder.LayoutOrder
 silentTogglesLayout.Parent = silentTogglesHolder
 
@@ -12129,7 +12503,7 @@ antiRecoilTogglesHolder = New("Frame", {
 	AutomaticSize = Enum.AutomaticSize.Y,
 }, antiRecoilCard)
 antiRecoilLayout = Instance.new("UIListLayout")
-antiRecoilLayout.Padding = UDim.new(0, 8)
+antiRecoilLayout.Padding = UDim.new(0, 6)
 antiRecoilLayout.SortOrder = Enum.SortOrder.LayoutOrder
 antiRecoilLayout.Parent = antiRecoilTogglesHolder
 
@@ -12224,7 +12598,7 @@ aimbotConfigContent.BackgroundTransparency = 1
 aimbotConfigContent.Parent = aimbotConfigSub
 
 aimbotConfigLayout = Instance.new("UIListLayout")
-aimbotConfigLayout.Padding = UDim.new(0, 10)
+aimbotConfigLayout.Padding = UDim.new(0, 6)
 aimbotConfigLayout.Parent = aimbotConfigContent
 
 -- NOVO: Subcategoria Auto Kill
@@ -12254,7 +12628,7 @@ autoKillContent.BackgroundTransparency = 1
 autoKillContent.Parent = autoKillSub
 
 autoKillLayout = Instance.new("UIListLayout")
-autoKillLayout.Padding = UDim.new(0, 10)
+autoKillLayout.Padding = UDim.new(0, 6)
 autoKillLayout.Parent = autoKillContent
 
 -- NOVO: Subcategoria Combat
@@ -12284,7 +12658,7 @@ combatContent.BackgroundTransparency = 1
 combatContent.Parent = combatSub
 
 combatLayout = Instance.new("UIListLayout")
-combatLayout.Padding = UDim.new(0, 10)
+combatLayout.Padding = UDim.new(0, 6)
 combatLayout.Parent = combatContent
 
 -- Toggles organizados em grid 2x2
@@ -12947,7 +13321,7 @@ npcAimbotContent.BackgroundTransparency = 1
 npcAimbotContent.Parent = npcAimbotSub
 
 npcAimbotLayout = Instance.new("UIListLayout")
-npcAimbotLayout.Padding = UDim.new(0, 10)
+npcAimbotLayout.Padding = UDim.new(0, 6)
 npcAimbotLayout.Parent = npcAimbotContent
 
 createToggle(npcAimbotContent, "NPC Aimbot", function(enabled)
@@ -15053,7 +15427,7 @@ movementContent.BackgroundTransparency = 1
 movementContent.Parent = movementSubCategory
 
 movementLayout = Instance.new("UIListLayout")
-movementLayout.Padding = UDim.new(0, 10)
+movementLayout.Padding = UDim.new(0, 6)
 movementLayout.Parent = movementContent
 
 flyToggleApi = nil
@@ -15513,7 +15887,7 @@ boostsContent.BackgroundTransparency = 1
 boostsContent.Parent = boostsSubCategory
 
 boostsLayout = Instance.new("UIListLayout")
-boostsLayout.Padding = UDim.new(0, 10)
+boostsLayout.Padding = UDim.new(0, 6)
 boostsLayout.Parent = boostsContent
 
 speedToggle = createToggle(boostsContent, "Speed Boost", function(enabled)
@@ -15738,7 +16112,7 @@ utilsContent.BackgroundTransparency = 1
 utilsContent.Parent = utilsSubCategory
 
 utilsLayout = Instance.new("UIListLayout")
-utilsLayout.Padding = UDim.new(0, 10)
+utilsLayout.Padding = UDim.new(0, 6)
 utilsLayout.Parent = utilsContent
 
 -- Conexão do infinite jump
@@ -18549,7 +18923,8 @@ function resizeUI(newWidth, newHeight)
 	end
 	local headerH = math.max(38, math.min(40, math.floor(newHeight * 38 / 600)))
 	header.Size = UDim2.new(1, 0, 0, headerH)
-	sidebar.Size = UDim2.new(0, 200, 1, -headerH)
+	sidebar.Position = UDim2.fromOffset(0, headerH + 8)
+    sidebar.Size = UDim2.new(0, 200, 1, -headerH - 8)
 	content.Size = UDim2.new(1, -200, 1, -headerH)
 	content.Position = UDim2.new(0, 200, 0, headerH)
 	local fontScale = newHeight / 600
@@ -19589,56 +19964,6 @@ function nmDecodeValue(saved)
 		end
 	end
 	return nil
-end
-
-function nmEmptyStore()
-	return {profiles = {}, ui = {}, last = nil}
-end
-
--- Cache do store: uma leitura falha NUNCA pode apagar os perfis salvos.
-nmStoreCache = nil
-nmStorePath = nil
-
--- Alguns executores trocam a raiz de arquivos entre lugares (jogos diferentes).
--- Gravar/ler em mais de um caminho aumenta a chance do perfil sobreviver ao rejoin.
-function nmStorePaths()
-	local paths = {}
-	local function add(path)
-		if type(path) ~= "string" or path == "" then return end
-		for _, existing in ipairs(paths) do
-			if existing == path then return end
-		end
-		table.insert(paths, path)
-	end
-	add(nmStoreFile)
-	if type(makefolder) == "function" and type(isfolder) == "function" then
-		pcall(function()
-			if not isfolder("night_menu") then makefolder("night_menu") end
-		end)
-		add("night_menu/" .. nmStoreFile)
-	end
-	return paths
-end
-
-function nmReadStore()
-	-- O store em memoria e sempre o mais recente (ele e atualizado em nmWriteStore).
-	-- Reler o disco logo apos salvar pode devolver conteudo antigo em alguns executores.
-	if nmStoreCache then return nmStoreCache end
-	if not readfile then return nmEmptyStore() end
-	for _, path in ipairs(nmStorePaths()) do
-		local okContent, content = pcall(readfile, path)
-		if okContent and type(content) == "string" and content ~= "" then
-			local okData, data = pcall(function() return HttpService:JSONDecode(content) end)
-			if okData and type(data) == "table" then
-				if type(data.profiles) ~= "table" then data.profiles = {} end
-				if type(data.ui) ~= "table" then data.ui = {} end
-				nmStorePath = path
-				nmStoreCache = data
-				return data
-			end
-		end
-	end
-	return nmStoreCache or nmEmptyStore()
 end
 
 function nmWriteStore(store)
@@ -20835,146 +21160,20 @@ end
 
 bootNightMenu()
 
-nmMakeButton(configInfoCard, "SAVE PROFILE", 0, 458, 0.4, function()
+nmMakeButton(configInfoCard, "SAVE PROFILE", 0, 454, 0.5, function()
 	nmSaveProfile()
 end)
 
-nmMakeButton(configInfoCard, "CLEAR", 0.42, 458, 0.26, function()
+nmMakeButton(configInfoCard, "CLEAR", 0, 498, 0.5, function()
 	if nmNameInput then nmNameInput.Text = "" end
 	nmSelected = nil
 	nmRefreshProfiles()
 	nmSetStatus("name cleared - digite um nome novo para criar config", Color3.fromRGB(170, 255, 170))
 end)
 
-nmMakeButton(configInfoCard, "DELETE", 0.70, 458, 0.30, function()
+nmMakeButton(configInfoCard, "DELETE", 0.5, 498, 0.5, function()
 	nmDeleteProfile()
 end)
-
-THEME_PRESETS = {
-	["Astrix Dark"] = {
-		sakura = {
-			primary = Color3.fromRGB(255, 145, 25),
-			secondary = Color3.fromRGB(255, 190, 100),
-			accent = Color3.fromRGB(255, 140, 0),
-			background = Color3.fromRGB(26, 27, 32),
-			surface = Color3.fromRGB(36, 37, 44),
-			surfaceLight = Color3.fromRGB(51, 52, 61),
-			buttonBg = Color3.fromRGB(45, 46, 54),
-			border = Color3.fromRGB(78, 79, 93),
-			text = Color3.fromRGB(255, 255, 255),
-			textMuted = Color3.fromRGB(178, 178, 188),
-		},
-		c = {
-			BgMain = Color3.fromRGB(26, 27, 32),
-			BgSidebar = Color3.fromRGB(30, 31, 37),
-			BgTopbar = Color3.fromRGB(26, 27, 32),
-			BgSection = Color3.fromRGB(36, 37, 44),
-			BgCard = Color3.fromRGB(43, 44, 52),
-			BgInput = Color3.fromRGB(50, 51, 60),
-			Purple = Color3.fromRGB(255, 145, 25),
-			PurpleDark = Color3.fromRGB(150, 78, 8),
-			PurpleGlow = Color3.fromRGB(255, 190, 90),
-			PurpleLine = Color3.fromRGB(120, 64, 10),
-			Pink = Color3.fromRGB(255, 145, 25),
-			TxtWhite = Color3.fromRGB(255, 255, 255),
-			TxtMid = Color3.fromRGB(222, 223, 230),
-			TxtDim = Color3.fromRGB(192, 193, 202),
-			Divider = Color3.fromRGB(74, 75, 88),
-			DividerSoft = Color3.fromRGB(57, 58, 69),
-			ToggleOff = Color3.fromRGB(68, 69, 80),
-			ToggleOn = Color3.fromRGB(255, 140, 0),
-			SliderBg = Color3.fromRGB(54, 55, 65),
-			DropBorder = Color3.fromRGB(92, 93, 107),
-			ActiveTabBg = Color3.fromRGB(255, 150, 20),
-			TabHover = Color3.fromRGB(45, 46, 55),
-			BindBg = Color3.fromRGB(45, 46, 55),
-			BindActive = Color3.fromRGB(145, 82, 14),
-			Accent = Color3.fromRGB(255, 150, 20),
-		},
-	},
-	["Ocean"] = {
-		sakura = {
-			primary = Color3.fromRGB(122, 210, 255),
-			secondary = Color3.fromRGB(184, 235, 255),
-			accent = Color3.fromRGB(77, 156, 198),
-			background = Color3.fromRGB(7, 18, 28),
-			surface = Color3.fromRGB(12, 28, 40),
-			surfaceLight = Color3.fromRGB(21, 43, 58),
-			buttonBg = Color3.fromRGB(16, 34, 47),
-			border = Color3.fromRGB(73, 119, 145),
-			text = Color3.fromRGB(235, 247, 255),
-			textMuted = Color3.fromRGB(146, 182, 200),
-		},
-		c = {
-			BgMain = Color3.fromRGB(7, 18, 28),
-			BgSidebar = Color3.fromRGB(10, 24, 35),
-			BgTopbar = Color3.fromRGB(7, 18, 28),
-			BgSection = Color3.fromRGB(12, 28, 40),
-			BgCard = Color3.fromRGB(16, 34, 47),
-			BgInput = Color3.fromRGB(21, 43, 58),
-			Purple = Color3.fromRGB(122, 210, 255),
-			PurpleDark = Color3.fromRGB(73, 119, 145),
-			PurpleGlow = Color3.fromRGB(184, 235, 255),
-			PurpleLine = Color3.fromRGB(108, 174, 205),
-			Pink = Color3.fromRGB(122, 210, 255),
-			TxtWhite = Color3.fromRGB(235, 247, 255),
-			TxtMid = Color3.fromRGB(204, 228, 240),
-			TxtDim = Color3.fromRGB(146, 182, 200),
-			Divider = Color3.fromRGB(45, 74, 92),
-			DividerSoft = Color3.fromRGB(25, 49, 63),
-			ToggleOff = Color3.fromRGB(71, 98, 117),
-			ToggleOn = Color3.fromRGB(122, 210, 255),
-			SliderBg = Color3.fromRGB(22, 45, 60),
-			DropBorder = Color3.fromRGB(108, 174, 205),
-			ActiveTabBg = Color3.fromRGB(21, 43, 58),
-			TabHover = Color3.fromRGB(16, 34, 47),
-			BindBg = Color3.fromRGB(16, 34, 47),
-			BindActive = Color3.fromRGB(55, 96, 124),
-			Accent = Color3.fromRGB(122, 210, 255),
-		},
-	},
-	["Crimson"] = {
-		sakura = {
-			primary = Color3.fromRGB(255, 120, 140),
-			secondary = Color3.fromRGB(255, 196, 205),
-			accent = Color3.fromRGB(188, 80, 95),
-			background = Color3.fromRGB(28, 9, 14),
-			surface = Color3.fromRGB(40, 14, 20),
-			surfaceLight = Color3.fromRGB(58, 21, 30),
-			buttonBg = Color3.fromRGB(48, 18, 25),
-			border = Color3.fromRGB(130, 68, 78),
-			text = Color3.fromRGB(255, 241, 244),
-			textMuted = Color3.fromRGB(199, 159, 166),
-		},
-		c = {
-			BgMain = Color3.fromRGB(28, 9, 14),
-			BgSidebar = Color3.fromRGB(34, 11, 16),
-			BgTopbar = Color3.fromRGB(28, 9, 14),
-			BgSection = Color3.fromRGB(40, 14, 20),
-			BgCard = Color3.fromRGB(48, 18, 25),
-			BgInput = Color3.fromRGB(58, 21, 30),
-			Purple = Color3.fromRGB(255, 120, 140),
-			PurpleDark = Color3.fromRGB(130, 68, 78),
-			PurpleGlow = Color3.fromRGB(255, 196, 205),
-			PurpleLine = Color3.fromRGB(198, 91, 108),
-			Pink = Color3.fromRGB(255, 120, 140),
-			TxtWhite = Color3.fromRGB(255, 241, 244),
-			TxtMid = Color3.fromRGB(235, 211, 215),
-			TxtDim = Color3.fromRGB(199, 159, 166),
-			Divider = Color3.fromRGB(96, 45, 56),
-			DividerSoft = Color3.fromRGB(63, 27, 35),
-			ToggleOff = Color3.fromRGB(123, 80, 89),
-			ToggleOn = Color3.fromRGB(255, 120, 140),
-			SliderBg = Color3.fromRGB(62, 25, 33),
-			DropBorder = Color3.fromRGB(198, 91, 108),
-			ActiveTabBg = Color3.fromRGB(58, 21, 30),
-			TabHover = Color3.fromRGB(48, 18, 25),
-			BindBg = Color3.fromRGB(48, 18, 25),
-			BindActive = Color3.fromRGB(103, 49, 61),
-			Accent = Color3.fromRGB(255, 120, 140),
-		},
-	},
-}
 
 THEME_STYLES = {
 	Soft = {radius = 8},
@@ -20983,6 +21182,17 @@ THEME_STYLES = {
 }
 
 function updateThemeStatus()
+    if title then
+        title.Text = currentThemeName
+        title.TextColor3 = C.TxtWhite
+        local info = title:FindFirstChild("PanelInfo")
+        if info then info.TextColor3 = C.TxtMid end
+    end
+    if header and header:FindFirstChild("PaletteDot") then
+        header.PaletteDot.BackgroundColor3 = C.PurpleGlow
+    end
+
+    if verticalMenuTitle then verticalMenuTitle.Text = currentThemeName end
 	if themePresetLabel then
 		themePresetLabel.Text = getPageText("theme", "theme_prefix", "Theme: ") .. tostring(currentThemeName)
 	end
@@ -21060,11 +21270,93 @@ function applyThemePreset(themeName)
 		end
 	end
 
-	currentThemeName = themeName
+	    -- night Lunar: superfícies que usam cores fixas no painel original
+    do
+        local night = themeName == "night Lunar"
+        local rgb = Color3.fromRGB
+        local white = rgb(255,255,255)
+        local function paint(frame,normal,first,middle,last,rotation)
+            local gradient = frame:FindFirstChild("LunarGradient")
+            if gradient then gradient:Destroy() end
+            frame.BackgroundColor3 = night and white or normal
+            if night then
+                New("UIGradient",{
+                    Name = "LunarGradient", Rotation = rotation,
+                    Color = ColorSequence.new({
+                        ColorSequenceKeypoint.new(0,first),
+                        ColorSequenceKeypoint.new(0.53,middle),
+                        ColorSequenceKeypoint.new(1,last),
+                    }),
+                },frame)
+            end
+        end
+        if night or currentThemeName == "night Lunar" then
+            paint(header,rgb(10,10,14),rgb(64,40,107),rgb(28,24,44),rgb(19,18,29),0)
+            paint(headerLine,rgb(35,35,45),rgb(123,71,255),rgb(177,77,221),rgb(255,144,42),0)
+            headerLine.BackgroundTransparency = night and 0 or 0.5
+            paint(sidebar,rgb(12,12,16),rgb(64,40,107),rgb(28,24,44),rgb(19,18,29),80)
+            content.BackgroundColor3 = night and rgb(19,18,29) or rgb(16,16,20)
+            mainStroke.Color = night and rgb(151,105,255) or rgb(40,40,50)
+        end
+        if night or currentThemeName == "night Lunar" then
+            for _,item in ipairs(gui:GetDescendants()) do
+                if item:IsA("ScrollingFrame") then
+                    item.ScrollBarImageColor3 = C.Purple
+                    if night then
+                        if item:GetAttribute("LunarAlpha") == nil then
+                            item:SetAttribute("LunarAlpha",item.ScrollBarImageTransparency)
+                            item:SetAttribute("LunarWidth",item.ScrollBarThickness)
+                        end
+                        item.ScrollBarImageTransparency = 0.12
+                        if item.ScrollBarThickness > 0 then item.ScrollBarThickness = math.max(4,item.ScrollBarThickness) end
+                    elseif item:GetAttribute("LunarAlpha") ~= nil then
+                        item.ScrollBarImageTransparency = item:GetAttribute("LunarAlpha")
+                        item.ScrollBarThickness = item:GetAttribute("LunarWidth")
+                    end
+                elseif item:IsA("TextBox") and item.BackgroundTransparency < 1 then
+                    item.BackgroundColor3 = C.BgInput
+                    item.PlaceholderColor3 = C.TxtDim
+                elseif item:IsA("Frame") and item.Name == "ToggleTrack" then
+                    local knob = item:FindFirstChildOfClass("Frame")
+                    if knob then
+                        item.BackgroundColor3 = knob.Position.X.Offset > 10 and C.ToggleOn or C.ToggleOff
+                    end
+                end
+            end
+            for key,entry in pairs(tabs) do
+                local active = key == currentTab
+                entry[1].BackgroundColor3 = active and C.ActiveTabBg or C.BgSidebar
+                entry[3].TextColor3 = night and (active and C.TxtWhite or C.TxtMid)
+                    or (active and rgb(30,18,3) or rgb(205,206,214))
+                if entry[5] then entry[5].BackgroundColor3 = night and rgb(255,145,25) or rgb(45,26,4) end
+            end
+            for _,fill in pairs({espDistFill,npcEspDistFill,silentDistFill,fovFill,smoothFill,
+                npcFovFill,npcSmoothFill,autofireRangeFill,betaRangeFill,speedFill,jumpFill}) do
+                if fill.Parent then
+                    fill.Parent.BackgroundColor3 = C.SliderBg
+                    paint(fill,fill == silentDistFill and C.Purple or C.Accent,
+                        rgb(123,71,255),rgb(177,77,221),rgb(255,144,42),0)
+                    local edge = fill:FindFirstChildOfClass("UIStroke")
+                    if edge then edge.Color = C.Purple end
+                    local trackEdge = fill.Parent:FindFirstChildOfClass("UIStroke")
+                    if trackEdge then trackEdge.Color = C.Divider end
+                end
+            end
+        end
+        mainFrame.BackgroundColor3 = C.BgMain
+    end
+    currentThemeName = themeName
+    local themeSaved = not suppressThemeFeedback and nmRememberTheme(themeName)
+    for btn, key in pairs(configActionButtons) do
+        if btn.Parent then nmStyleConfigButton(btn,key,false) end
+    end
 	updateThemeStatus()
 	if not suppressThemeFeedback then
-		saveLibrarySettings()
-		showMenuToast("Theme Applied", themeName, C.Purple)
+		if themeSaved then
+            showMenuToast("Tema guardado", themeName, C.Purple)
+        else
+            showMenuToast("Tema aplicado", "Não foi possível guardar o tema no dispositivo.", C.Purple)
+        end
 	end
 	return true
 end
@@ -21265,9 +21557,13 @@ themeButtonGroups = {
 }
 
 themeColorSection, themeColorTitleLabel, themeColorDescLabel = createThemeSection(themeCard, getPageText("theme", "color_presets_title", "Color Presets"), getLocalizedText("theme", "color_presets", "Choose the main color palette for the whole menu."), 122, 110)
-	themeButtonGroups.presets["Astrix Dark"] = createThemeButton(themeColorSection, "Astrix Dark", 0.03, 56, function() applyThemePreset("Astrix Dark") end)
-themeButtonGroups.presets["Ocean"] = createThemeButton(themeColorSection, "Ocean", 0.345, 56, function() applyThemePreset("Ocean") end)
-themeButtonGroups.presets["Crimson"] = createThemeButton(themeColorSection, "Crimson", 0.66, 56, function() applyThemePreset("Crimson") end)
+	for index, name in ipairs({"Astrix Dark", "Ocean", "Crimson", "night Lunar"}) do
+    local button = createThemeButton(themeColorSection, name, 0.03 + (index-1)*0.235, 56, function()
+        applyThemePreset(name)
+    end)
+    button.Size = UDim2.new(0.22,0,0,42)
+    themeButtonGroups.presets[name] = button
+end
 
 themeStyleSection, themeStyleTitleLabel, themeStyleDescLabel = createThemeSection(themeCard, getPageText("theme", "style_presets_title", "Style Presets"), getLocalizedText("theme", "style_presets", "Control roundness and the overall shape language."), 246, 110)
 themeButtonGroups.styles["Soft"] = createThemeButton(themeStyleSection, "Soft", 0.03, 56, function() applyThemeStyle("Soft") end)
@@ -21306,15 +21602,15 @@ autoExecThemeBtn.MouseButton1Click:Connect(function()
 	end
 end)
 
-nmMakeButton(configInfoCard, "LOAD", 0, 500, 1, function()
+nmMakeButton(configInfoCard, "LOAD", 0.5, 454, 0.5, function()
 	nmLoadProfile()
 end)
 
-nmMakeButton(configInfoCard, "RESET DEFAULT", 0, 546, 1, function()
+nmMakeButton(configInfoCard, "RESET DEFAULT", 0, 542, 0.5, function()
 	nmResetToDefault()
 end)
 
-nmMakeButton(configInfoCard, "Unload", 0, 662, 1, function()
+nmMakeButton(configInfoCard, "Unload", 0.5, 542, 0.5, function()
 	unloadNightMenu()
 end)
 
@@ -21323,6 +21619,8 @@ function applyStoredMenuSettings()
 	local settings = store.ui or {}
 
 	suppressThemeFeedback = true
+    local restored, reason = pcall(applyThemePreset, nmPreferredTheme())
+    if not restored then warn(reason) end
 	pcall(function()
 		if type(settings.friendUserIds) == "table" then
 			playerFriendIds = {}
@@ -21343,7 +21641,7 @@ function applyStoredMenuSettings()
 			refreshLocalizedMenuText()
 			if refreshLanguageOptionButtons then refreshLanguageOptionButtons() end
 		end
-		if settings.themeName and THEME_PRESETS[settings.themeName] then applyThemePreset(settings.themeName) end
+		
 		if settings.themeStyle and THEME_STYLES[settings.themeStyle] then applyThemeStyle(settings.themeStyle) end
 		if hasCustomSizePreference and settings.sizeIndex and menuSizes and menuSizes[settings.sizeIndex] then applyThemeSize(settings.sizeIndex) end
 		if type(settings.activeMiscTab) == "string" and miscSubPages[settings.activeMiscTab] then setMiscSubTab(settings.activeMiscTab) end
@@ -21551,7 +21849,7 @@ end)
 task.defer(function()
 	-- Marcador visivel: confirma que esta e a versao corrigida (v6.2).
 	pcall(function()
-		showMenuToast("Night Menu", NIGHT_MENU_VERSION .. " carregado", Color3.fromRGB(120, 220, 255))
+		showMenuToast("night Lunar", NIGHT_MENU_VERSION .. " carregado", Color3.fromRGB(120, 220, 255))
 	end)
 	refreshLocalizedMenuText()
 	updateThemeStatus()
