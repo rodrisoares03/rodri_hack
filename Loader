@@ -226,19 +226,19 @@ local icon = New("ImageLabel", {
 	Image = "rbxassetid://" .. ICON_ID,
 	BackgroundTransparency = 1,
 	BorderSizePixel = 0,
-	Position = UDim2.new(0, 28, 0, 24),
+	Position = UDim2.new(0, 40, 0, 24),
 	Size = UDim2.new(0, 64, 0, 64),
 	ZIndex = 3,
 }, card)
-Corner(15, icon)
-Stroke(C.Border, 1, icon).Transparency = 0.35
+Corner(32, icon)
+Stroke(Color3.fromRGB(193,156,255), 2, icon).Transparency = 0.18
 
 local title = New("TextLabel", {
 	BackgroundTransparency = 1,
-	Position = UDim2.new(0, 104, 0, 26),
+	Position = UDim2.new(0, 124, 0, 16),
 	Size = UDim2.new(1, -180, 0, 52),
 	Font = Enum.Font.GothamBlack,
-	TextSize = 30,
+	TextSize = 32,
 	TextColor3 = C.Text,
 	TextXAlignment = Enum.TextXAlignment.Left,
 	Text = "Night Loader",
@@ -247,9 +247,9 @@ local title = New("TextLabel", {
 
 local closeBtn = New("TextButton", {
 	BackgroundTransparency = 1,
-	Position = UDim2.new(1, -60, 0, 28),
+	Position = UDim2.new(1, -74, 0, 34),
 	Size = UDim2.new(0, 44, 0, 44),
-	Text = "x",
+	Text = "×",
 	TextSize = 28,
 	TextColor3 = C.Dim,
 	AutoButtonColor = false,
@@ -259,22 +259,22 @@ closeBtn.MouseButton1Click:Connect(function() gui:Destroy() end)
 
 local subtitle = New("TextLabel", {
 	BackgroundTransparency = 1,
-	Position = UDim2.new(0, 36, 0, 96),
+	Position = UDim2.new(0, 36, 0, 132),
 	Size = UDim2.new(1, -72, 0, 30),
 	TextSize = 18,
 	TextColor3 = C.Dim,
 	TextXAlignment = Enum.TextXAlignment.Left,
-	Text = "Coloca a merda da Key",
+	Text = "Chave de acesso",
 	ZIndex = 3,
 }, card)
 
 local keyBox = New("TextBox", {
 	BackgroundColor3 = C.Input,
 	BorderSizePixel = 0,
-	Position = UDim2.new(0, 36, 0, 136),
+	Position = UDim2.new(0, 36, 0, 172),
 	Size = UDim2.new(1, -72, 0, 56),
 	Text = "",
-	PlaceholderText = "Paste your key...",
+	PlaceholderText = "Cola aqui a tua key",
 	PlaceholderColor3 = C.Dim,
 	TextColor3 = C.Text,
 	TextSize = 19,
@@ -292,14 +292,14 @@ New("UIPadding", {PaddingLeft = UDim.new(0, 52), PaddingRight = UDim.new(0, 52)}
 -- A máscara é visual. O TextBox conserva a key original.
 local mask = New("TextLabel", {
     Name = "KeyMask", BackgroundTransparency = 1, BackgroundColor3 = C.Input, BorderSizePixel = 0,
-    Position = UDim2.new(0, 88, 0, 136),
+    Position = UDim2.new(0, 88, 0, 172),
     Size = UDim2.new(1, -176, 0, 56),
     Text = "", TextSize = 19, TextColor3 = C.Text,
     Active = false, ZIndex = 4,
 }, card)
 local eye = New("TextButton", {
     Name = "MostrarKey", Text = "", BackgroundTransparency = 1,
-    Position = UDim2.new(1, -90, 0, 140),
+    Position = UDim2.new(1, -90, 0, 176),
     Size = UDim2.fromOffset(48, 48), ZIndex = 5,
 }, card)
 local function eyePart(w, h, z)
@@ -340,49 +340,49 @@ refreshMask()
 local checkBtn = New("TextButton", {
 	BackgroundColor3 = C.Accent,
 	BorderSizePixel = 0,
-	Position = UDim2.new(0, 36, 0, 204),
+	Position = UDim2.new(0, 36, 0, 246),
 	Size = UDim2.new(1, -72, 0, 58),
-	Text = "Check key",
+	Text = "Validar key",
 	TextColor3 = C.Text,
 	TextSize = 19,
 	AutoButtonColor = false,
 	ZIndex = 3,
 }, card)
-Corner(7, checkBtn)
+Corner(14, checkBtn)
 
 local getKeyBtn = New("TextButton", {
 	BackgroundColor3 = C.Accent2,
 	BorderSizePixel = 0,
-	Position = UDim2.new(0, 36, 0, 272),
-	Size = UDim2.new(1, -72, 0, 56),
-	Text = "Get Key",
+	Position = UDim2.new(0, 36, 0, 320),
+	Size = UDim2.fromOffset(266, 54),
+	Text = "Obter key",
 	TextColor3 = C.Text,
 	TextSize = 19,
 	AutoButtonColor = false,
 	ZIndex = 3,
 }, card)
-Corner(7, getKeyBtn)
+Corner(14, getKeyBtn)
 
 local getBtn = New("TextButton", {
 	BackgroundColor3 = C.Input,
 	BorderSizePixel = 0,
-	Position = UDim2.new(0, 36, 0, 340),
-	Size = UDim2.new(1, -72, 0, 48),
-	Text = "My HWID",
+	Position = UDim2.new(0, 318, 0, 320),
+	Size = UDim2.new(0, 266, 0, 54),
+	Text = "O meu HWID",
 	TextColor3 = C.Text,
 	TextSize = 17,
 	AutoButtonColor = false,
 	ZIndex = 3,
 }, card)
-Corner(7, getBtn)
+Corner(14, getBtn)
 local getStroke = Stroke(C.Border, 1, getBtn)
 getStroke.Transparency = 0.3
 
 local keyTag = New("TextLabel", {
 	BackgroundTransparency = 1,
-	Position = UDim2.new(0, 36, 0, 400),
+	Position = UDim2.new(0, 36, 0, 392),
 	Size = UDim2.new(1, -72, 0, 22),
-	Text = "KEY",
+	Text = "Precisas de uma key? Obtém o link do Discord acima.",
 	TextSize = 13,
 	TextColor3 = C.Dim,
 	TextXAlignment = Enum.TextXAlignment.Left,
@@ -404,6 +404,101 @@ local statusLbl = New("TextLabel", {
 }, card)
 
 -- ===== PASSO 1: HWID em destaque (so para gerar / associar key) =====
+-- Céu do cabeçalho
+local sky = New("Frame", {
+    BackgroundColor3 = Color3.new(1,1,1), BorderSizePixel = 0,
+    Size = UDim2.fromScale(1,1), ZIndex = 1,
+},card)
+Corner(24,sky)
+do
+    local rgb = Color3.fromRGB
+    local purple = rgb(151,105,255)
+    local pale = rgb(206,184,255)
+    New("UIGradient",{
+        Rotation = 80,
+        Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0,rgb(64,40,107)),
+            ColorSequenceKeypoint.new(0.39,rgb(28,24,44)),
+            ColorSequenceKeypoint.new(1,rgb(19,18,29)),
+        }),
+    },sky)
+    cardStroke.Color = purple
+    cardStroke.Transparency = 0.52
+    local function mark(x,y,w,h,tint,alpha)
+        local f = New("Frame",{
+            AnchorPoint = Vector2.new(0.5,0.5), Position = UDim2.fromOffset(x,y),
+            Size = UDim2.fromOffset(w,h), BackgroundColor3 = tint,
+            BackgroundTransparency = alpha, BorderSizePixel = 0,
+        },sky)
+        Corner(40,f)
+        return f
+    end
+    local random = Random.new(47)
+    for i=1,32 do
+        local x,y = random:NextInteger(350,534),random:NextInteger(14,104)
+        local d = i%7 == 0 and 4 or 2
+        mark(x,y,d,d,pale,random:NextNumber(0.18,0.75))
+    end
+    for _,point in ipairs({{399,71},{482,37},{517,88}}) do
+        mark(point[1],point[2],11,2,pale,0.18)
+        mark(point[1],point[2],2,11,pale,0.18)
+    end
+    local orbit = mark(72,56,76,76,purple,1)
+    Stroke(purple,2,orbit).Transparency = 0.18
+    mark(99,29,9,9,C.Accent,0)
+    local divider = mark(310,113,548,1,pale,0.78)
+    subtitle:GetPropertyChangedSignal("Visible"):Connect(function()
+        divider.Visible = subtitle.Visible
+    end)
+    New("TextLabel",{
+        BackgroundTransparency = 1, Position = UDim2.fromOffset(125,62),
+        Size = UDim2.fromOffset(215,20), Text = "N I G H T   M E N U",
+        TextColor3 = pale, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left,
+    },sky)
+    closeBtn.ZIndex = 5
+    closeBtn.BackgroundColor3 = pale
+    closeBtn.BackgroundTransparency = 0.9
+    Corner(22,closeBtn)
+    keyTag.TextXAlignment = Enum.TextXAlignment.Center
+    statusLbl.TextXAlignment = Enum.TextXAlignment.Center
+    subtitle.TextColor3 = pale
+    keyStroke.Color = purple
+    keyStroke.Transparency = 0.5
+    keyBox.Focused:Connect(function()
+        Tween(keyStroke,{Transparency = 0, Thickness = 2},0.16)
+    end)
+    keyBox.FocusLost:Connect(function()
+        Tween(keyStroke,{Transparency = 0.5, Thickness = 1},0.16)
+    end)
+    keyBox:GetPropertyChangedSignal("BackgroundColor3"):Connect(function()
+        mask.BackgroundColor3 = keyBox.BackgroundColor3
+    end)
+    checkBtn.BackgroundColor3 = Color3.new(1,1,1)
+    New("UIGradient",{Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0,rgb(123,71,255)),
+        ColorSequenceKeypoint.new(0.53,rgb(177,77,221)),
+        ColorSequenceKeypoint.new(1,rgb(255,144,42)),
+    })},checkBtn)
+    -- Texto separado para preservar o branco sobre o degradê
+    New("TextLabel",{
+        Size = UDim2.fromScale(1,1), BackgroundTransparency = 1,
+        Text = checkBtn.Text, TextSize = 20, TextColor3 = C.Text, ZIndex = 4,
+    },checkBtn)
+    checkBtn.Text = ""
+    getKeyBtn.BackgroundColor3 = rgb(56,39,89)
+    getKeyBtn.TextColor3 = pale
+    getBtn.TextSize = 18
+    getStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+    for _,button in ipairs({checkBtn,getKeyBtn,getBtn,closeBtn}) do
+        local line = button == getBtn and getStroke or Stroke(pale,1,button)
+        line.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+        line.Color = button == getKeyBtn and purple or pale
+        local idle = button == getKeyBtn and 0.32 or 0.8
+        line.Transparency = idle
+        button.MouseEnter:Connect(function() Tween(line,{Transparency = 0.05},0.14) end)
+        button.MouseLeave:Connect(function() Tween(line,{Transparency = idle},0.18) end)
+    end
+end
 local hwidTitle = New("TextLabel", {
 	BackgroundTransparency = 1,
 	Position = UDim2.new(0, 36, 0, 96),
@@ -515,6 +610,7 @@ local loading = false
 local function showLoadingScreen()
     loading = true
     icon.Visible = false
+    sky.Visible = false
     for _, obj in ipairs(card:GetChildren()) do
         if obj:IsA("TextBox") or obj:IsA("TextButton") or obj:IsA("TextLabel") then
             obj.Visible = false
@@ -667,11 +763,11 @@ getKeyBtn.MouseButton1Click:Connect(function()
 	else
 		setStatus("Nao foi possivel copiar. Link: " .. DISCORD_URL, Color3.fromRGB(255, 120, 120))
 	end
-	getKeyBtn.Text = copied and "Copiado!" or "Get Key"
-	Tween(getKeyBtn, {BackgroundColor3 = Color3.fromRGB(45, 160, 90)}, 0.12)
+	getKeyBtn.Text = copied and "Copiado!" or "Obter key"
+	Tween(getKeyBtn, {BackgroundColor3 = copied and Color3.fromRGB(27,85,72) or Color3.fromRGB(90,40,45)}, 0.12)
 	task.delay(1.6, function()
-		getKeyBtn.Text = "Get Key"
-		Tween(getKeyBtn, {BackgroundColor3 = C.Accent2}, 0.12)
+		getKeyBtn.Text = "Obter key"
+		Tween(getKeyBtn, {BackgroundColor3 = Color3.fromRGB(56,39,89)}, 0.12)
 	end)
 end)
 
