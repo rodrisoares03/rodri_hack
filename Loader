@@ -362,6 +362,98 @@ local getKeyBtn = New("TextButton", {
 	ZIndex = 3,
 }, card)
 Corner(14, getKeyBtn)
+-- Símbolo do Discord desenhado localmente, sem depender de um asset externo.
+do
+    getKeyBtn.TextTransparency = 1
+    local group = New("Frame", {
+        BackgroundTransparency = 1, Size = UDim2.fromScale(1,1), ZIndex = 4,
+    },getKeyBtn)
+    New("UIListLayout", {
+        FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder,
+        HorizontalAlignment = Enum.HorizontalAlignment.Center,
+        VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0,10),
+    },group)
+    local glyph = New("Frame", {
+        BackgroundTransparency = 1, Size = UDim2.fromOffset(28,22), LayoutOrder = 1,
+    },group)
+    -- Uma única textura com suavização por subamostragem.
+    local tint = Color3.fromRGB(206,184,255)
+    local texture
+    local ok = pcall(function()
+        local size = Vector2.new(56,44)
+        texture = game:GetService("AssetService"):CreateEditableImage({Size=size})
+        assert(texture)
+        local pixels = buffer.create(56*44*4)
+        -- Metade direita do contorno, refletida em torno do eixo central.
+        local path = {{0,2.1},{2.9,2.3},{3.8,0.5},{6,1},{8.1,1.7},
+            {10,2.6},{11.7,5.9},{13,9.5},{13.6,13},{13.7,17.4},
+            {11.6,19},{9.3,20.2},{7,21.1},{5.5,18.7},{7.8,17.5},
+            {7.1,17},{4.8,17.9},{2.5,18.4},{0,18.55}}
+        local function inside(x,y)
+            if ((x-4.9)/2.43)^2 + ((y-11.65)/2.83)^2 < 1 then return false end
+            local hit = false
+            for i=2,#path do
+                local a,b=path[i-1],path[i]
+                if (a[2]>y) ~= (b[2]>y) and x < a[1]+(y-a[2])*(b[1]-a[1])/(b[2]-a[2]) then
+                    hit = not hit
+                end
+            end
+            return hit
+        end
+        for y=0,43 do
+            for x=0,55 do
+                local hits=0
+                for sy=0,3 do
+                    for sx=0,3 do
+                        if inside(math.abs((x+(sx+0.5)/4)/2-14),(y+(sy+0.5)/4)/2) then
+                            hits=hits+1
+                        end
+                    end
+                end
+                local offset=(y*56+x)*4
+                buffer.writeu32(pixels,offset,0x00ffffff)
+                buffer.writeu8(pixels,offset+3,math.floor(hits*255/16+0.5))
+            end
+        end
+        texture:WritePixelsBuffer(Vector2.zero,size,pixels)
+        local image=New("ImageLabel",{
+            BackgroundTransparency=1, Size=UDim2.fromScale(1,1),
+            ImageContent=Content.fromObject(texture), ImageColor3=tint,
+        },glyph)
+        image.Destroying:Connect(function() texture:Destroy() end)
+    end)
+    if not ok then
+        if texture then texture:Destroy() end
+        -- Alternativa para experiências sem acesso a EditableImage.
+        local function part(x,y,w,h,angle,color,z)
+            local f=New("Frame",{
+                AnchorPoint=Vector2.new(0.5,0.5), Position=UDim2.fromOffset(x,y),
+                Size=UDim2.fromOffset(w,h), Rotation=angle, BorderSizePixel=0,
+                BackgroundColor3=color, ZIndex=z,
+            },glyph)
+            Corner(8,f)
+            return f
+        end
+        part(14,10.5,24,16,0,tint,1)
+        for _,sign in ipairs({-1,1}) do
+            part(14+sign*9,11,8,17,-sign*15,tint,1)
+            part(14+sign*7,4,8,5,sign*20,tint,1)
+            part(14+sign*9,17,9,6,-sign*26,tint,1)
+            local dot=part(14+sign*5,11,5,6,0,getKeyBtn.BackgroundColor3,2)
+            getKeyBtn:GetPropertyChangedSignal("BackgroundColor3"):Connect(function()
+                dot.BackgroundColor3=getKeyBtn.BackgroundColor3
+            end)
+        end
+    end
+    local caption = New("TextLabel", {
+        BackgroundTransparency = 1, Size = UDim2.fromOffset(0,30),
+        AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = 2,
+        Text = getKeyBtn.Text, TextSize = 19, TextColor3 = Color3.fromRGB(206,184,255),
+    },group)
+    getKeyBtn:GetPropertyChangedSignal("Text"):Connect(function()
+        caption.Text = getKeyBtn.Text
+    end)
+end
 
 local getBtn = New("TextButton", {
 	BackgroundColor3 = C.Input,
