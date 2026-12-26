@@ -15,7 +15,7 @@ local LocalPlayer = Players.LocalPlayer
 -- CONFIG (edita aqui)
 -- =========================================================
 local SCRIPT_URL = "https://raw.githubusercontent.com/rodrisoares03/rodri_hack/refs/heads/main/backup"
-local API_URL = "https://night-menu-key.phanomcloud.online/validate"
+local API_URL = "https://nightkeys-ed2f7489.nightmenu-ed2f7489.workers.dev/validate"
 local LOAD_TIME = 2.8
 
 local HttpService = game:GetService("HttpService")
