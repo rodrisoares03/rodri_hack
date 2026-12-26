@@ -165,11 +165,11 @@ local overlay = New("Frame", {
 local card = New("Frame", {
 	BackgroundColor3 = C.Card,
 	BorderSizePixel = 0,
-	Position = UDim2.new(0.5, -200, 0.5, -200),
-	Size = UDim2.new(0, 400, 0, 400),
+	Position = UDim2.new(0.5, -320, 0.5, -320),
+	Size = UDim2.new(0, 640, 0, 640),
 	ZIndex = 2,
 }, overlay)
-Corner(18, card)
+Corner(28, card)
 local cardStroke = Stroke(C.Border, 1, card)
 cardStroke.Transparency = 0.3
 
@@ -177,7 +177,7 @@ cardStroke.Transparency = 0.3
 local dragBar = New("Frame", {
 	BackgroundTransparency = 1,
 	Position = UDim2.new(0, 0, 0, 0),
-	Size = UDim2.new(1, -40, 0, 50),
+	Size = UDim2.new(1, -60, 0, 78),
 	Active = true,
 	ZIndex = 4,
 }, card)
@@ -215,19 +215,19 @@ local icon = New("ImageLabel", {
 	Image = "rbxassetid://" .. ICON_ID,
 	BackgroundTransparency = 1,
 	BorderSizePixel = 0,
-	Position = UDim2.new(0, 18, 0, 16),
-	Size = UDim2.new(0, 44, 0, 44),
+	Position = UDim2.new(0, 28, 0, 24),
+	Size = UDim2.new(0, 70, 0, 70),
 	ZIndex = 3,
 }, card)
-Corner(11, icon)
+Corner(17, icon)
 Stroke(C.Border, 1, icon).Transparency = 0.35
 
 local title = New("TextLabel", {
 	BackgroundTransparency = 1,
-	Position = UDim2.new(0, 74, 0, 18),
-	Size = UDim2.new(1, -116, 0, 36),
+	Position = UDim2.new(0, 116, 0, 26),
+	Size = UDim2.new(1, -190, 0, 58),
 	Font = Enum.Font.GothamBlack,
-	TextSize = 22,
+	TextSize = 34,
 	TextColor3 = C.Text,
 	TextXAlignment = Enum.TextXAlignment.Left,
 	Text = "Night Loader",
@@ -236,10 +236,10 @@ local title = New("TextLabel", {
 
 local closeBtn = New("TextButton", {
 	BackgroundTransparency = 1,
-	Position = UDim2.new(1, -40, 0, 18),
-	Size = UDim2.new(0, 30, 0, 30),
+	Position = UDim2.new(1, -66, 0, 28),
+	Size = UDim2.new(0, 48, 0, 48),
 	Text = "x",
-	TextSize = 20,
+	TextSize = 30,
 	TextColor3 = C.Dim,
 	AutoButtonColor = false,
 	ZIndex = 3,
@@ -248,9 +248,9 @@ closeBtn.MouseButton1Click:Connect(function() gui:Destroy() end)
 
 local subtitle = New("TextLabel", {
 	BackgroundTransparency = 1,
-	Position = UDim2.new(0, 22, 0, 70),
-	Size = UDim2.new(1, -44, 0, 22),
-	TextSize = 14,
+	Position = UDim2.new(0, 34, 0, 110),
+	Size = UDim2.new(1, -68, 0, 34),
+	TextSize = 21,
 	TextColor3 = C.Dim,
 	TextXAlignment = Enum.TextXAlignment.Left,
 	Text = "Coloca a merda da Key",
@@ -260,29 +260,29 @@ local subtitle = New("TextLabel", {
 local keyBox = New("TextBox", {
 	BackgroundColor3 = C.Input,
 	BorderSizePixel = 0,
-	Position = UDim2.new(0, 22, 0, 98),
-	Size = UDim2.new(1, -44, 0, 42),
+	Position = UDim2.new(0, 34, 0, 154),
+	Size = UDim2.new(1, -68, 0, 64),
 	Text = "",
 	PlaceholderText = "Paste your key...",
 	PlaceholderColor3 = C.Dim,
 	TextColor3 = C.Text,
-	TextSize = 15,
+	TextSize = 22,
 	ClearTextOnFocus = false,
 	ZIndex = 3,
 }, card)
-Corner(8, keyBox)
+Corner(13, keyBox)
 local keyStroke = Stroke(C.Border, 1, keyBox)
 keyStroke.Transparency = 0.3
-New("UIPadding", {PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12)}, keyBox)
+New("UIPadding", {PaddingLeft = UDim.new(0, 18), PaddingRight = UDim.new(0, 18)}, keyBox)
 
 local checkBtn = New("TextButton", {
 	BackgroundColor3 = C.Accent,
 	BorderSizePixel = 0,
-	Position = UDim2.new(0, 22, 0, 152),
-	Size = UDim2.new(1, -44, 0, 44),
+	Position = UDim2.new(0, 34, 0, 236),
+	Size = UDim2.new(1, -68, 0, 66),
 	Text = "Check key",
 	TextColor3 = C.Text,
-	TextSize = 15,
+	TextSize = 22,
 	AutoButtonColor = false,
 	ZIndex = 3,
 }, card)
@@ -291,11 +291,11 @@ Corner(7, checkBtn)
 local getKeyBtn = New("TextButton", {
 	BackgroundColor3 = C.Accent2,
 	BorderSizePixel = 0,
-	Position = UDim2.new(0, 22, 0, 206),
-	Size = UDim2.new(1, -44, 0, 42),
+	Position = UDim2.new(0, 34, 0, 318),
+	Size = UDim2.new(1, -68, 0, 64),
 	Text = "Get Key",
 	TextColor3 = C.Text,
-	TextSize = 15,
+	TextSize = 22,
 	AutoButtonColor = false,
 	ZIndex = 3,
 }, card)
@@ -304,11 +304,11 @@ Corner(7, getKeyBtn)
 local getBtn = New("TextButton", {
 	BackgroundColor3 = C.Input,
 	BorderSizePixel = 0,
-	Position = UDim2.new(0, 22, 0, 258),
-	Size = UDim2.new(1, -44, 0, 36),
+	Position = UDim2.new(0, 34, 0, 398),
+	Size = UDim2.new(1, -68, 0, 54),
 	Text = "My HWID",
 	TextColor3 = C.Text,
-	TextSize = 13,
+	TextSize = 19,
 	AutoButtonColor = false,
 	ZIndex = 3,
 }, card)
@@ -318,10 +318,10 @@ getStroke.Transparency = 0.3
 
 local keyTag = New("TextLabel", {
 	BackgroundTransparency = 1,
-	Position = UDim2.new(0, 22, 0, 304),
-	Size = UDim2.new(1, -44, 0, 18),
+	Position = UDim2.new(0, 34, 0, 466),
+	Size = UDim2.new(1, -68, 0, 26),
 	Text = "KEY",
-	TextSize = 11,
+	TextSize = 16,
 	TextColor3 = C.Dim,
 	TextXAlignment = Enum.TextXAlignment.Left,
 	ZIndex = 3,
@@ -329,10 +329,10 @@ local keyTag = New("TextLabel", {
 
 local statusLbl = New("TextLabel", {
 	BackgroundTransparency = 1,
-	Position = UDim2.new(0, 22, 0, 326),
-	Size = UDim2.new(1, -44, 0, 44),
+	Position = UDim2.new(0, 34, 0, 498),
+	Size = UDim2.new(1, -68, 0, 72),
 	Text = "",
-	TextSize = 12,
+	TextSize = 17,
 	TextColor3 = C.Accent,
 	TextWrapped = true,
 	TextXAlignment = Enum.TextXAlignment.Left,
@@ -344,10 +344,10 @@ local statusLbl = New("TextLabel", {
 -- ===== PASSO 1: HWID em destaque (so para gerar / associar key) =====
 local hwidTitle = New("TextLabel", {
 	BackgroundTransparency = 1,
-	Position = UDim2.new(0, 22, 0, 70),
-	Size = UDim2.new(1, -44, 0, 30),
+	Position = UDim2.new(0, 34, 0, 110),
+	Size = UDim2.new(1, -68, 0, 46),
 	Text = "1. O teu HWID",
-	TextSize = 19,
+	TextSize = 30,
 	TextColor3 = C.Text,
 	TextXAlignment = Enum.TextXAlignment.Left,
 	ZIndex = 4,
@@ -357,10 +357,10 @@ local hwidTitle = New("TextLabel", {
 local hwidBig = New("TextLabel", {
 	BackgroundColor3 = C.Input,
 	BorderSizePixel = 0,
-	Position = UDim2.new(0, 22, 0, 108),
-	Size = UDim2.new(1, -44, 0, 76),
+	Position = UDim2.new(0, 34, 0, 170),
+	Size = UDim2.new(1, -68, 0, 120),
 	Text = "",
-	TextSize = 21,
+	TextSize = 32,
 	TextColor3 = C.Accent,
 	TextWrapped = true,
 	TextXAlignment = Enum.TextXAlignment.Center,
@@ -373,10 +373,10 @@ Stroke(C.Divider, 1, hwidBig).Transparency = 0.3
 
 local hwidHint = New("TextLabel", {
 	BackgroundTransparency = 1,
-	Position = UDim2.new(0, 22, 0, 196),
-	Size = UDim2.new(1, -44, 0, 42),
+	Position = UDim2.new(0, 34, 0, 306),
+	Size = UDim2.new(1, -68, 0, 64),
 	Text = "Envia este codigo ao dono do servidor para ele gerar a key associada.",
-	TextSize = 13,
+	TextSize = 20,
 	TextColor3 = C.Dim,
 	TextWrapped = true,
 	TextXAlignment = Enum.TextXAlignment.Left,
@@ -387,10 +387,10 @@ local hwidHint = New("TextLabel", {
 local copyHwidBtn = New("TextButton", {
 	BackgroundColor3 = C.Accent,
 	BorderSizePixel = 0,
-	Position = UDim2.new(0, 22, 0, 248),
-	Size = UDim2.new(1, -44, 0, 44),
+	Position = UDim2.new(0, 34, 0, 386),
+	Size = UDim2.new(1, -68, 0, 68),
 	Text = "Copiar HWID",
-	TextSize = 15,
+	TextSize = 22,
 	TextColor3 = C.Text,
 	AutoButtonColor = false,
 	ZIndex = 4,
@@ -401,10 +401,10 @@ Corner(7, copyHwidBtn)
 local backHwidBtn = New("TextButton", {
 	BackgroundColor3 = C.Input,
 	BorderSizePixel = 0,
-	Position = UDim2.new(0, 22, 0, 302),
-	Size = UDim2.new(1, -44, 0, 38),
+	Position = UDim2.new(0, 34, 0, 468),
+	Size = UDim2.new(1, -68, 0, 58),
 	Text = "Voltar",
-	TextSize = 13,
+	TextSize = 20,
 	TextColor3 = C.Text,
 	AutoButtonColor = false,
 	ZIndex = 4,
@@ -460,29 +460,29 @@ local function showLoadingScreen()
 		Image = "rbxassetid://" .. ICON_ID,
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
-		Position = UDim2.new(0.5, -38, 0, 92),
-		Size = UDim2.new(0, 76, 0, 76),
+		Position = UDim2.new(0.5, -60, 0, 150),
+		Size = UDim2.new(0, 120, 0, 120),
 		ZIndex = 4,
 	}, card)
-	Corner(16, bigIcon)
+	Corner(26, bigIcon)
 	Stroke(C.Border, 1, bigIcon).Transparency = 0.35
 
 	local lTitle = New("TextLabel", {
 		BackgroundTransparency = 1,
-		Position = UDim2.new(0, 26, 0, 182),
-		Size = UDim2.new(1, -52, 0, 30),
+		Position = UDim2.new(0, 42, 0, 292),
+		Size = UDim2.new(1, -84, 0, 46),
 		Text = "Loading script",
-		TextSize = 20,
+		TextSize = 32,
 		TextColor3 = C.Text,
 		ZIndex = 4,
 	}, card)
 
 	local lSub = New("TextLabel", {
 		BackgroundTransparency = 1,
-		Position = UDim2.new(0, 26, 0, 216),
-		Size = UDim2.new(1, -52, 0, 20),
+		Position = UDim2.new(0, 42, 0, 344),
+		Size = UDim2.new(1, -84, 0, 30),
 		Text = "Getting things ready...",
-		TextSize = 13,
+		TextSize = 20,
 		TextColor3 = C.Dim,
 		ZIndex = 4,
 	}, card)
@@ -490,25 +490,25 @@ local function showLoadingScreen()
 	local barBg = New("Frame", {
 		BackgroundColor3 = C.Input,
 		BorderSizePixel = 0,
-		Position = UDim2.new(0, 26, 0, 254),
-		Size = UDim2.new(1, -52, 0, 12),
+		Position = UDim2.new(0, 42, 0, 404),
+		Size = UDim2.new(1, -84, 0, 18),
 		ZIndex = 4,
 	}, card)
-	Corner(5, barBg)
+	Corner(8, barBg)
 	local barFill = New("Frame", {
 		BackgroundColor3 = C.Accent,
 		BorderSizePixel = 0,
 		Size = UDim2.new(0, 0, 1, 0),
 		ZIndex = 5,
 	}, barBg)
-	Corner(5, barFill)
+	Corner(8, barFill)
 
 	local lStatus = New("TextLabel", {
 		BackgroundTransparency = 1,
-		Position = UDim2.new(0, 26, 0, 282),
-		Size = UDim2.new(1, -52, 0, 20),
+		Position = UDim2.new(0, 42, 0, 448),
+		Size = UDim2.new(1, -84, 0, 30),
 		Text = "Loading",
-		TextSize = 12,
+		TextSize = 19,
 		TextColor3 = C.Dim,
 		ZIndex = 4,
 	}, card)
