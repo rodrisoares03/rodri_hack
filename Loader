@@ -165,10 +165,12 @@ local overlay = New("Frame", {
 local card = New("Frame", {
 	BackgroundColor3 = C.Card,
 	BorderSizePixel = 0,
-	Position = UDim2.new(0.5, -310, 0.5, -260),
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.new(0.5, 0, 0.5, 0),
 	Size = UDim2.new(0, 620, 0, 520),
 	ZIndex = 2,
 }, overlay)
+New("UIScale", {Scale = 0.85}, card)
 Corner(24, card)
 local cardStroke = Stroke(C.Border, 1, card)
 cardStroke.Transparency = 0.3
