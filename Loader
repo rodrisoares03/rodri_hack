@@ -166,11 +166,20 @@ local card = New("Frame", {
 	BackgroundColor3 = C.Card,
 	BorderSizePixel = 0,
 	AnchorPoint = Vector2.new(0.5, 0.5),
-	Position = UDim2.new(0.5, 0, 0.5, 0),
-	Size = UDim2.new(0, 620, 0, 520),
+	Position = UDim2.fromScale(0.5, 0.5),
+	Size = UDim2.new(0, 620, 0, 454),
 	ZIndex = 2,
 }, overlay)
-New("UIScale", {Scale = 0.85}, card)
+-- Escala do painel e de todo o seu conteudo
+local panelScale = New("UIScale", {Scale = 0.75}, card)
+local function resizePanel()
+	local area = overlay.AbsoluteSize
+	if area.X <= 0 or area.Y <= 0 then return end
+	panelScale.Scale = math.min(0.75, area.X * 0.92 / 620, area.Y * 0.9 / 454)
+	card.Position = UDim2.fromScale(0.5, 0.5)
+end
+overlay:GetPropertyChangedSignal("AbsoluteSize"):Connect(resizePanel)
+resizePanel()
 Corner(24, card)
 local cardStroke = Stroke(C.Border, 1, card)
 cardStroke.Transparency = 0.3
@@ -274,8 +283,59 @@ local keyBox = New("TextBox", {
 }, card)
 Corner(11, keyBox)
 local keyStroke = Stroke(C.Border, 1, keyBox)
+keyStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+keyBox.TextStrokeTransparency = 1
+keyBox.ClipsDescendants = true
 keyStroke.Transparency = 0.3
-New("UIPadding", {PaddingLeft = UDim.new(0, 16), PaddingRight = UDim.new(0, 16)}, keyBox)
+New("UIPadding", {PaddingLeft = UDim.new(0, 52), PaddingRight = UDim.new(0, 52)}, keyBox)
+
+-- A máscara é visual. O TextBox conserva a key original.
+local mask = New("TextLabel", {
+    Name = "KeyMask", BackgroundTransparency = 1, BackgroundColor3 = C.Input, BorderSizePixel = 0,
+    Position = UDim2.new(0, 88, 0, 136),
+    Size = UDim2.new(1, -176, 0, 56),
+    Text = "", TextSize = 19, TextColor3 = C.Text,
+    Active = false, ZIndex = 4,
+}, card)
+local eye = New("TextButton", {
+    Name = "MostrarKey", Text = "", BackgroundTransparency = 1,
+    Position = UDim2.new(1, -90, 0, 140),
+    Size = UDim2.fromOffset(48, 48), ZIndex = 5,
+}, card)
+local function eyePart(w, h, z)
+    local part = New("Frame", {
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.fromScale(0.5, 0.5),
+        Size = UDim2.fromOffset(w, h), BorderSizePixel = 0,
+        BackgroundColor3 = C.Dim, ZIndex = z,
+    }, eye)
+    Corner(20, part)
+    return part
+end
+local outline = eyePart(25, 16, 6)
+outline.BackgroundTransparency = 1
+local rim = Stroke(C.Dim, 2, outline)
+local pupil = eyePart(8, 8, 7)
+local slash = eyePart(31, 2, 8)
+slash.Rotation = 45
+local hidden = true
+local function refreshMask()
+    local value = keyBox.Text
+    local cover = hidden and value ~= ""
+    keyBox.TextTransparency = cover and 1 or 0
+    mask.BackgroundTransparency = cover and 0 or 1
+    mask.Text = cover and string.rep("•", math.min(32, utf8.len(value) or #value)) or ""
+    slash.Visible = hidden
+    eye.Name = hidden and "MostrarKey" or "OcultarKey"
+    rim.Color = hidden and C.Dim or C.Accent
+    pupil.BackgroundColor3 = rim.Color
+end
+eye.Activated:Connect(function()
+    hidden = not hidden
+    refreshMask()
+end)
+keyBox:GetPropertyChangedSignal("Text"):Connect(refreshMask)
+refreshMask()
 
 local checkBtn = New("TextButton", {
 	BackgroundColor3 = C.Accent,
@@ -331,7 +391,7 @@ local keyTag = New("TextLabel", {
 
 local statusLbl = New("TextLabel", {
 	BackgroundTransparency = 1,
-	Position = UDim2.new(0, 36, 0, 424),
+	Position = UDim2.new(0, 36, 0, 394),
 	Size = UDim2.new(1, -72, 0, 54),
 	Text = "",
 	TextSize = 14,
@@ -415,12 +475,15 @@ local backHwidBtn = New("TextButton", {
 Corner(7, backHwidBtn)
 
 local hwidWidgets = { hwidTitle, hwidBig, hwidHint, copyHwidBtn, backHwidBtn }
-local keyWidgets = { subtitle, keyBox, checkBtn, getKeyBtn, getBtn, keyTag, statusLbl }
+local keyWidgets = { subtitle, keyBox, mask, eye, checkBtn, getKeyBtn, getBtn, keyTag, statusLbl }
 local currentHwid = nil
 
 -- =========================================================
 -- KEY
 -- =========================================================
+statusLbl:GetPropertyChangedSignal("Visible"):Connect(function()
+    keyTag.Visible = keyBox.Visible and not statusLbl.Visible
+end)
 local function setStatus(text, color)
 	statusLbl.Visible = true
 	statusLbl.Text = text
