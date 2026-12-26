@@ -513,81 +513,116 @@ backHwidBtn.MouseButton1Click:Connect(function() showKeyStep() end)
 local loading = false
 
 local function showLoadingScreen()
-	loading = true
-	-- limpa cartao do key
-	for _, obj in ipairs(card:GetChildren()) do
-		if obj:IsA("TextBox") or obj:IsA("TextButton") or obj:IsA("TextLabel") then
-			obj.Visible = false
-		end
-	end
+    loading = true
+    icon.Visible = false
+    for _, obj in ipairs(card:GetChildren()) do
+        if obj:IsA("TextBox") or obj:IsA("TextButton") or obj:IsA("TextLabel") then
+            obj.Visible = false
+        end
+    end
 
-	local bigIcon = New("ImageLabel", {
-		Image = "rbxassetid://" .. ICON_ID,
-		BackgroundTransparency = 1,
-		BorderSizePixel = 0,
-		Position = UDim2.new(0.5, -48, 0, 134),
-		Size = UDim2.new(0, 96, 0, 96),
-		ZIndex = 4,
-	}, card)
-	Corner(21, bigIcon)
-	Stroke(C.Border, 1, bigIcon).Transparency = 0.35
+    local rgb = Color3.fromRGB
+    local violet, lilac = rgb(135,81,255), rgb(205,183,255)
+    local scene = New("CanvasGroup", {
+        Size = UDim2.fromScale(1,1), BackgroundColor3 = rgb(21,20,32),
+        BorderSizePixel = 0, GroupTransparency = 1, ZIndex = 8,
+    }, card)
+    Corner(24, scene)
+    Tween(scene, {GroupTransparency = 0}, 0.24)
+    Tween(cardStroke, {Color = violet, Transparency = 0.38}, 0.3)
 
-	local lTitle = New("TextLabel", {
-		BackgroundTransparency = 1,
-		Position = UDim2.new(0, 42, 0, 250),
-		Size = UDim2.new(1, -84, 0, 38),
-		Text = "Loading script",
-		TextSize = 26,
-		TextColor3 = C.Text,
-		ZIndex = 4,
-	}, card)
+    local function shape(parent,x,y,w,h,color,z,alpha)
+        local f = New("Frame", {
+            AnchorPoint = Vector2.new(0.5,0.5), Position = UDim2.fromOffset(x,y),
+            Size = UDim2.fromOffset(w,h), BackgroundColor3 = color,
+            BackgroundTransparency = alpha or 0, BorderSizePixel = 0, ZIndex = z,
+        }, parent)
+        Corner(math.min(w,h)/2, f)
+        return f
+    end
+    local function caption(y,h,size,value,color,alignment)
+        return New("TextLabel", {
+            BackgroundTransparency = 1, Position = UDim2.fromOffset(54,y),
+            Size = UDim2.new(1,-108,0,h), TextSize = size, Text = value,
+            TextColor3 = color, TextXAlignment = alignment or Enum.TextXAlignment.Center,
+            ZIndex = 6,
+        }, scene)
+    end
 
-	local lSub = New("TextLabel", {
-		BackgroundTransparency = 1,
-		Position = UDim2.new(0, 42, 0, 292),
-		Size = UDim2.new(1, -84, 0, 26),
-		Text = "Getting things ready...",
-		TextSize = 16,
-		TextColor3 = C.Dim,
-		ZIndex = 4,
-	}, card)
+    -- Halo e estrelas
+    for i = 12,1,-1 do
+        local d = 146 + i*30
+        shape(scene,310,149,d,d,violet,1,0.977)
+    end
+    local rng = Random.new(47)
+    for i = 1,44 do
+        local x,y = rng:NextInteger(34,586),rng:NextInteger(32,254)
+        if math.abs(x-310) > 112 then
+            local d = i%5 == 0 and 4 or 2
+            local star = shape(scene,x,y,d,d,lilac,2,0.68)
+            Tween(star,{BackgroundTransparency = rng:NextNumber(0.1,0.6)},rng:NextNumber(0.5,2))
+        end
+    end
+    local orbit = shape(scene,310,148,164,164,violet,3,1)
+    local ring = Stroke(violet,4,orbit)
+    New("UIGradient", {
+        Color = ColorSequence.new(violet,lilac),
+        Transparency = NumberSequence.new({
+            NumberSequenceKeypoint.new(0,0), NumberSequenceKeypoint.new(0.65,0.35),
+            NumberSequenceKeypoint.new(1,0.95),
+        }),
+    },ring)
+    shape(orbit,0,82,10,10,C.Accent,4)
+    shape(orbit,0,82,22,22,C.Accent,3,0.8)
+    local portrait = New("ImageLabel", {
+        Image = icon.Image, BackgroundColor3 = C.Input,
+        AnchorPoint = Vector2.new(0.5,0.5), Position = UDim2.fromOffset(310,148),
+        Size = UDim2.fromOffset(136,136), ScaleType = Enum.ScaleType.Crop,
+        BorderSizePixel = 0, ZIndex = 5,
+    },scene)
+    Corner(68,portrait)
+    Stroke(lilac,1,portrait).Transparency = 0.55
+    local zoom = New("UIScale",{Scale = 0.82},portrait)
+    Tween(zoom,{Scale = 1},0.55,Enum.EasingStyle.Back)
+    Tween(orbit,{Rotation = 720},LOAD_TIME,Enum.EasingStyle.Linear)
 
-	local barBg = New("Frame", {
-		BackgroundColor3 = C.Input,
-		BorderSizePixel = 0,
-		Position = UDim2.new(0, 42, 0, 334),
-		Size = UDim2.new(1, -84, 0, 14),
-		ZIndex = 4,
-	}, card)
-	Corner(7, barBg)
-	local barFill = New("Frame", {
-		BackgroundColor3 = C.Accent,
-		BorderSizePixel = 0,
-		Size = UDim2.new(0, 0, 1, 0),
-		ZIndex = 5,
-	}, barBg)
-	Corner(7, barFill)
+    caption(247,46,36,"Night Menu",C.Text)
+    local status = caption(297,26,17,"Getting things ready...",lilac)
+    caption(350,26,14,"L O A D I N G",C.Dim,Enum.TextXAlignment.Left)
+    local percent = caption(350,26,19,"0%",C.Text,Enum.TextXAlignment.Right)
+    local track = shape(scene,310,393,512,10,rgb(53,49,71),5)
+    local fill = shape(track,0,5,10,10,rgb(255,255,255),6)
+    fill.AnchorPoint = Vector2.new(0,0.5)
+    New("UIGradient",{Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0,violet),
+        ColorSequenceKeypoint.new(0.56,rgb(221,117,235)),
+        ColorSequenceKeypoint.new(1,C.Accent),
+    })},fill)
 
-	local lStatus = New("TextLabel", {
-		BackgroundTransparency = 1,
-		Position = UDim2.new(0, 42, 0, 360),
-		Size = UDim2.new(1, -84, 0, 26),
-		Text = "Loading",
-		TextSize = 15,
-		TextColor3 = C.Dim,
-		ZIndex = 4,
-	}, card)
+    -- Progresso da animação de entrada
+    local started = os.clock()
+    task.spawn(function()
+        while scene.Parent do
+            local t = math.clamp((os.clock()-started)/LOAD_TIME,0,1)
+            local progress = t*t*(3-2*t)
+            fill.Size = UDim2.fromOffset(math.max(10,512*progress),10)
+            percent.Text = tostring(math.floor(100*progress)) .. "%"
+            if t >= 1 then
+                status.Text = "Starting Night Menu..."
+                percent.TextColor3 = C.Accent
+                break
+            end
+            task.wait()
+        end
+    end)
+    task.delay(LOAD_TIME + 0.25, function()
+        if not scene.Parent then return end
+        Tween(scene,{GroupTransparency = 1},0.23)
+        Tween(card,{BackgroundTransparency = 1},0.23)
+        Tween(cardStroke,{Transparency = 1},0.23)
+        task.wait(0.25)
 
-	local loadingWidgets = { bigIcon, lTitle, lSub, barBg, lStatus }
-
-	Tween(barFill, {Size = UDim2.new(1, 0, 1, 0)}, LOAD_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut)
-	Tween(bigIcon, {Rotation = 360}, LOAD_TIME, Enum.EasingStyle.Linear)
-
-	task.delay(LOAD_TIME + 0.25, function()
-		lStatus.Text = "Starting Night Menu..."
-		task.wait(0.25)
-
-		-- O loader DESAPARECE primeiro, so depois o menu e executado
+        -- O loader DESAPARECE primeiro, so depois o menu e executado
 		pcall(function() gui.Enabled = false end)
 		task.wait(0.35)
 		pcall(function() gui:Destroy() end)
