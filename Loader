@@ -17,6 +17,7 @@ local LocalPlayer = Players.LocalPlayer
 local SCRIPT_URL = "https://raw.githubusercontent.com/rodrisoares03/rodri_hack/refs/heads/main/backup"
 local API_URL = "https://nightkeys-ed2f7489.nightmenu-ed2f7489.workers.dev/validate"
 local LOAD_TIME = 2.8
+local DISCORD_URL = "https://discord.gg/4U9ceHn2Cy"
 
 local HttpService = game:GetService("HttpService")
 
@@ -104,6 +105,20 @@ local function getHWID()
 	return hwid
 end
 
+local function copyToClipboard(text)
+	local copied = false
+	pcall(function()
+		if type(setclipboard) == "function" then
+			setclipboard(text)
+			copied = true
+		elseif type(toclipboard) == "function" then
+			toclipboard(text)
+			copied = true
+		end
+	end)
+	return copied
+end
+
 -- Validacao contra a API do bot (base de dados real, keys nao publicas)
 local function validateKeyWithApi(key)
 	local hwid = getHWID()
@@ -150,8 +165,8 @@ local overlay = New("Frame", {
 local card = New("Frame", {
 	BackgroundColor3 = C.Card,
 	BorderSizePixel = 0,
-	Position = UDim2.new(0.5, -170, 0.5, -135),
-	Size = UDim2.new(0, 340, 0, 270),
+	Position = UDim2.new(0.5, -170, 0.5, -160),
+	Size = UDim2.new(0, 340, 0, 320),
 	ZIndex = 2,
 }, overlay)
 Corner(14, card)
@@ -273,12 +288,25 @@ local checkBtn = New("TextButton", {
 }, card)
 Corner(7, checkBtn)
 
+local getKeyBtn = New("TextButton", {
+	BackgroundColor3 = C.Accent2,
+	BorderSizePixel = 0,
+	Position = UDim2.new(0, 18, 0, 174),
+	Size = UDim2.new(1, -36, 0, 34),
+	Text = "Get Key",
+	TextColor3 = C.Text,
+	TextSize = 13,
+	AutoButtonColor = false,
+	ZIndex = 3,
+}, card)
+Corner(7, getKeyBtn)
+
 local getBtn = New("TextButton", {
 	BackgroundColor3 = C.Input,
 	BorderSizePixel = 0,
-	Position = UDim2.new(0, 18, 0, 174),
-	Size = UDim2.new(1, -36, 0, 32),
-	Text = "Get key",
+	Position = UDim2.new(0, 18, 0, 214),
+	Size = UDim2.new(1, -36, 0, 30),
+	Text = "My HWID",
 	TextColor3 = C.Text,
 	TextSize = 12,
 	AutoButtonColor = false,
@@ -290,7 +318,7 @@ getStroke.Transparency = 0.3
 
 local keyTag = New("TextLabel", {
 	BackgroundTransparency = 1,
-	Position = UDim2.new(0, 18, 0, 218),
+	Position = UDim2.new(0, 18, 0, 254),
 	Size = UDim2.new(1, -36, 0, 16),
 	Text = "KEY",
 	TextSize = 10,
@@ -301,8 +329,8 @@ local keyTag = New("TextLabel", {
 
 local statusLbl = New("TextLabel", {
 	BackgroundTransparency = 1,
-	Position = UDim2.new(0, 18, 0, 234),
-	Size = UDim2.new(1, -36, 0, 32),
+	Position = UDim2.new(0, 18, 0, 274),
+	Size = UDim2.new(1, -36, 0, 34),
 	Text = "",
 	TextSize = 10,
 	TextColor3 = C.Accent,
@@ -385,7 +413,7 @@ local backHwidBtn = New("TextButton", {
 Corner(7, backHwidBtn)
 
 local hwidWidgets = { hwidTitle, hwidBig, hwidHint, copyHwidBtn, backHwidBtn }
-local keyWidgets = { subtitle, keyBox, checkBtn, getBtn, keyTag, statusLbl }
+local keyWidgets = { subtitle, keyBox, checkBtn, getKeyBtn, getBtn, keyTag, statusLbl }
 local currentHwid = nil
 
 -- =========================================================
@@ -432,7 +460,7 @@ local function showLoadingScreen()
 		Image = "rbxassetid://" .. ICON_ID,
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
-		Position = UDim2.new(0.5, -30, 0, 68),
+		Position = UDim2.new(0.5, -30, 0, 78),
 		Size = UDim2.new(0, 60, 0, 60),
 		ZIndex = 4,
 	}, card)
@@ -441,7 +469,7 @@ local function showLoadingScreen()
 
 	local lTitle = New("TextLabel", {
 		BackgroundTransparency = 1,
-		Position = UDim2.new(0, 20, 0, 138),
+		Position = UDim2.new(0, 20, 0, 148),
 		Size = UDim2.new(1, -40, 0, 24),
 		Text = "Loading script",
 		TextSize = 16,
@@ -451,7 +479,7 @@ local function showLoadingScreen()
 
 	local lSub = New("TextLabel", {
 		BackgroundTransparency = 1,
-		Position = UDim2.new(0, 20, 0, 164),
+		Position = UDim2.new(0, 20, 0, 174),
 		Size = UDim2.new(1, -40, 0, 16),
 		Text = "Getting things ready...",
 		TextSize = 11,
@@ -462,7 +490,7 @@ local function showLoadingScreen()
 	local barBg = New("Frame", {
 		BackgroundColor3 = C.Input,
 		BorderSizePixel = 0,
-		Position = UDim2.new(0, 20, 0, 194),
+		Position = UDim2.new(0, 20, 0, 204),
 		Size = UDim2.new(1, -40, 0, 10),
 		ZIndex = 4,
 	}, card)
@@ -477,7 +505,7 @@ local function showLoadingScreen()
 
 	local lStatus = New("TextLabel", {
 		BackgroundTransparency = 1,
-		Position = UDim2.new(0, 20, 0, 216),
+		Position = UDim2.new(0, 20, 0, 226),
 		Size = UDim2.new(1, -40, 0, 16),
 		Text = "Loading",
 		TextSize = 10,
@@ -529,6 +557,22 @@ checkBtn.MouseButton1Click:Connect(function()
 	end)
 	task.wait(0.35)
 	showLoadingScreen()
+end)
+
+getKeyBtn.MouseButton1Click:Connect(function()
+	if loading then return end
+	local copied = copyToClipboard(DISCORD_URL)
+	if copied then
+		setStatus("Link copiado com sucesso!", Color3.fromRGB(120, 255, 150))
+	else
+		setStatus("Nao foi possivel copiar. Link: " .. DISCORD_URL, Color3.fromRGB(255, 120, 120))
+	end
+	getKeyBtn.Text = copied and "Copiado!" or "Get Key"
+	Tween(getKeyBtn, {BackgroundColor3 = Color3.fromRGB(45, 160, 90)}, 0.12)
+	task.delay(1.6, function()
+		getKeyBtn.Text = "Get Key"
+		Tween(getKeyBtn, {BackgroundColor3 = C.Accent2}, 0.12)
+	end)
 end)
 
 getBtn.MouseButton1Click:Connect(function()
