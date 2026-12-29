@@ -4857,6 +4857,115 @@ function ensureTracer(character)
 	end
 end
 
+-- Desenha/reposiciona a barra de vida do jogador com base nas referencias
+-- guardadas em healthBars[character]. E barata (sem FindFirstChild) para poder
+-- ser chamada em TODOS os frames, acompanhando o alvo em movimento sem atraso.
+local function drawHealthBar(character)
+	local bar = healthBars[character]
+	if not bar then return end
+	local head = bar.head
+	local root = bar.root
+	local humanoid = bar.humanoid
+	local leftFoot = bar.leftFoot
+	local rightFoot = bar.rightFoot
+	if not (head and head.Parent and root and root.Parent and humanoid and humanoid.Parent) then
+		return
+	end
+
+	local camera = workspace.CurrentCamera
+	if not camera then return end
+
+	-- Usar os mesmos pontos da box
+	local topPos = head.Position + Vector3.new(0, head.Size.Y/2, 0)
+	local bottomPos
+
+	if leftFoot and leftFoot.Parent and rightFoot and rightFoot.Parent then
+		local leftPos = leftFoot.Position - Vector3.new(0, leftFoot.Size.Y/2, 0)
+		local rightPos = rightFoot.Position - Vector3.new(0, rightFoot.Size.Y/2, 0)
+		bottomPos = (leftPos + rightPos) / 2
+	else
+		bottomPos = root.Position - Vector3.new(0, 3, 0)
+	end
+
+	local topScreen, topOnScreen = camera:WorldToViewportPoint(topPos)
+	local bottomScreen, bottomOnScreen = camera:WorldToViewportPoint(bottomPos)
+
+	if not topOnScreen or not bottomOnScreen then
+		if bar.bgShown then
+			bar.bgShown = false
+			bar.bg.Visible = false
+		end
+		if bar.shown then bar.shown = false end
+		bar.fill.Visible = false
+		return
+	end
+
+	local healthPercent = math.clamp(humanoid.Health / math.max(humanoid.MaxHealth, 1), 0, 1)
+	local barHeight = math.abs(topScreen.Y - bottomScreen.Y)
+	if barHeight < 1 then
+		if bar.bgShown then
+			bar.bgShown = false
+			bar.bg.Visible = false
+		end
+		if bar.shown then bar.shown = false end
+		bar.fill.Visible = false
+		return
+	end
+	local barWidth = math.clamp(barHeight * 0.035, 3, 4)
+	local boxWidth = barHeight * 0.6
+	local centerX = (topScreen.X + bottomScreen.X) / 2
+	local gap = math.clamp(barHeight * 0.04, 1, 6)
+	local barX = centerX - boxWidth/2 - barWidth - gap
+	local barY = math.min(topScreen.Y, bottomScreen.Y)
+
+	-- Borda minima preta (1px) a volta da barra para dar contraste.
+	if bar.lastBgX ~= barX or bar.lastBgY ~= barY or bar.lastBgW ~= barWidth or bar.lastBgH ~= barHeight then
+		bar.lastBgX = barX
+		bar.lastBgY = barY
+		bar.lastBgW = barWidth
+		bar.lastBgH = barHeight
+		bar.bg.Size = Vector2.new(barWidth, barHeight)
+		bar.bg.Position = Vector2.new(barX, barY)
+	end
+	if bar.bgShown ~= true then
+		bar.bgShown = true
+		bar.bg.Visible = true
+	end
+
+	local fillHeight = barHeight * healthPercent
+	local fillW = math.max(1, barWidth - 1)
+	local posX = barX + 0.5
+	local posY = barY + barHeight - fillHeight
+	if bar.lastW ~= fillW or bar.lastH ~= fillHeight then
+		bar.lastW = fillW
+		bar.lastH = fillHeight
+		bar.fill.Size = Vector2.new(fillW, fillHeight)
+	end
+	if bar.lastX ~= posX or bar.lastY ~= posY then
+		bar.lastX = posX
+		bar.lastY = posY
+		bar.fill.Position = Vector2.new(posX, posY)
+	end
+
+	local color
+	if healthPercent > 0.5 then
+		color = Color3.fromRGB(0, 255, 0)
+	elseif healthPercent > 0.25 then
+		color = Color3.fromRGB(255, 255, 0)
+	else
+		color = Color3.fromRGB(255, 0, 0)
+	end
+	if bar.lastColor ~= color then
+		bar.lastColor = color
+		bar.fill.Color = color
+	end
+
+	if bar.shown ~= true then
+		bar.shown = true
+		bar.fill.Visible = true
+	end
+end
+
 function ensureHealthBar(character)
 	if not character or not character.Parent then
 		if healthBars[character] then
@@ -4912,37 +5021,13 @@ function ensureHealthBar(character)
 	
 	if not head or not humanoidRootPart or not humanoid then return end
 
-	local camera = workspace.CurrentCamera
-	
-	-- Usar os mesmos pontos da box
-	local topPos = head.Position + Vector3.new(0, head.Size.Y/2, 0)
-	local bottomPos
-	
-	if leftFoot and rightFoot then
-		local leftPos = leftFoot.Position - Vector3.new(0, leftFoot.Size.Y/2, 0)
-		local rightPos = rightFoot.Position - Vector3.new(0, rightFoot.Size.Y/2, 0)
-		bottomPos = (leftPos + rightPos) / 2
-	else
-		bottomPos = humanoidRootPart.Position - Vector3.new(0, 3, 0)
-	end
-	
-	local topScreen, topOnScreen = camera:WorldToViewportPoint(topPos)
-	local bottomScreen, bottomOnScreen = camera:WorldToViewportPoint(bottomPos)
-
-	if not topOnScreen or not bottomOnScreen then
-		if healthBars[character] then
-			healthBars[character].bg.Visible = false
-			healthBars[character].fill.Visible = false
-		end
-		return
-	end
-
 	if not healthBars[character] then
-		-- Fundo completamente inerte: sem preenchimento, sem espessura e invisivel.
-		-- Assim nunca aparece a borda preta mesmo em executores com Transparency invertida.
+		-- Borda minima preta de 1px a volta da barra para dar contraste.
 		local bg = Drawing.new("Square")
-		bg.Thickness = 0
+		bg.Thickness = 1
 		bg.Filled = false
+		bg.Color = Color3.fromRGB(0, 0, 0)
+		bg.Transparency = 1
 		bg.Visible = false
 
 		local fill = Drawing.new("Square")
@@ -4953,38 +5038,15 @@ function ensureHealthBar(character)
 		healthBars[character] = {bg = bg, fill = fill}
 	end
 
-	local healthPercent = math.clamp(humanoid.Health / math.max(humanoid.MaxHealth, 1), 0, 1)
-	local barHeight = math.abs(topScreen.Y - bottomScreen.Y)
-	if barHeight < 1 then
-		healthBars[character].bg.Visible = false
-		healthBars[character].fill.Visible = false
-		return
-	end
-	local barWidth = math.clamp(barHeight * 0.035, 3, 4)
-	local boxWidth = barHeight * 0.6
-	local centerX = (topScreen.X + bottomScreen.X) / 2
-	local gap = math.clamp(barHeight * 0.04, 1, 6)
-	local barX = centerX - boxWidth/2 - barWidth - gap
-	local barY = math.min(topScreen.Y, bottomScreen.Y)
+	-- Guardar referencias para a atualizacao por frame (evita FindFirstChild por frame)
+	local bar = healthBars[character]
+	bar.head = head
+	bar.root = humanoidRootPart
+	bar.humanoid = humanoid
+	bar.leftFoot = leftFoot
+	bar.rightFoot = rightFoot
 
-	-- Sem fundo/contorno escuro: alguns executores tratam Transparency ao
-	-- contrario e o retangulo preto aparecia a volta da barra. Mostramos so
-	-- o preenchimento colorido (a barra continua com a mesma posicao/tamanho).
-	healthBars[character].bg.Visible = false
-
-	local fillHeight = barHeight * healthPercent
-	healthBars[character].fill.Size = Vector2.new(math.max(1, barWidth - 1), fillHeight)
-	healthBars[character].fill.Position = Vector2.new(barX + 0.5, barY + barHeight - fillHeight)
-
-	if healthPercent > 0.5 then
-		healthBars[character].fill.Color = Color3.fromRGB(0, 255, 0)
-	elseif healthPercent > 0.25 then
-		healthBars[character].fill.Color = Color3.fromRGB(255, 255, 0)
-	else
-		healthBars[character].fill.Color = Color3.fromRGB(255, 0, 0)
-	end
-
-	healthBars[character].fill.Visible = true
+	drawHealthBar(character)
 end
 
 function ensureOverlayFor(p, character)
@@ -5463,6 +5525,98 @@ function ensureNpcTracer(model)
 	tracer.Visible = true
 end
 
+-- Desenha/reposiciona a barra de vida do NPC (mesma logica da barra dos players:
+-- sem FindFirstChild, pode correr em todos os frames sem atraso).
+local function drawNpcHealthBar(model)
+	local bar = npcHealthBars[model]
+	if not bar then return end
+	local root = bar.root
+	local humanoid = bar.humanoid
+	if not (root and root.Parent and humanoid and humanoid.Parent) then return end
+
+	local camera = workspace.CurrentCamera
+	if not camera then return end
+
+	local topPos = root.Position + Vector3.new(0, 3, 0)
+	local bottomPos = root.Position - Vector3.new(0, 3, 0)
+	local topScreen, topOnScreen = camera:WorldToViewportPoint(topPos)
+	local bottomScreen, bottomOnScreen = camera:WorldToViewportPoint(bottomPos)
+	if not topOnScreen or not bottomOnScreen then
+		-- BUGFIX: antes fazia return sem esconder -> barra ficava congelada no ecra
+		pcall(function()
+			if bar.bg then bar.bg.Visible = false end
+			if bar.fill then bar.fill.Visible = false end
+		end)
+		bar.bgShown = false
+		bar.shown = false
+		return
+	end
+
+	local healthPercent = math.clamp(humanoid.Health / math.max(humanoid.MaxHealth, 1), 0, 1)
+	local barHeight = math.abs(topScreen.Y - bottomScreen.Y)
+	if barHeight < 1 then
+		pcall(function()
+			if bar.bg then bar.bg.Visible = false end
+			if bar.fill then bar.fill.Visible = false end
+		end)
+		bar.bgShown = false
+		bar.shown = false
+		return
+	end
+	local barWidth = 4
+	local boxWidth = barHeight * 0.4
+	local centerX = (topScreen.X + bottomScreen.X) / 2
+	local barX = centerX - boxWidth/2 - barWidth - 6
+	local barY = topScreen.Y
+
+	-- Borda minima preta (1px) a volta da barra para dar contraste.
+	if bar.lastBgX ~= barX or bar.lastBgY ~= barY or bar.lastBgW ~= barWidth or bar.lastBgH ~= barHeight then
+		bar.lastBgX = barX
+		bar.lastBgY = barY
+		bar.lastBgW = barWidth
+		bar.lastBgH = barHeight
+		bar.bg.Size = Vector2.new(barWidth, barHeight)
+		bar.bg.Position = Vector2.new(barX, barY)
+	end
+	if bar.bgShown ~= true then
+		bar.bgShown = true
+		bar.bg.Visible = true
+	end
+
+	local fillHeight = barHeight * healthPercent
+	local fillW = barWidth - 1
+	local posX = barX + 0.5
+	local posY = barY + barHeight - fillHeight
+	if bar.lastW ~= fillW or bar.lastH ~= fillHeight then
+		bar.lastW = fillW
+		bar.lastH = fillHeight
+		bar.fill.Size = Vector2.new(fillW, fillHeight)
+	end
+	if bar.lastX ~= posX or bar.lastY ~= posY then
+		bar.lastX = posX
+		bar.lastY = posY
+		bar.fill.Position = Vector2.new(posX, posY)
+	end
+
+	local color
+	if healthPercent > 0.5 then
+		color = Color3.fromRGB(0, 255, 0)
+	elseif healthPercent > 0.25 then
+		color = Color3.fromRGB(255, 255, 0)
+	else
+		color = Color3.fromRGB(255, 0, 0)
+	end
+	if bar.lastColor ~= color then
+		bar.lastColor = color
+		bar.fill.Color = color
+	end
+
+	if bar.shown ~= true then
+		bar.shown = true
+		bar.fill.Visible = true
+	end
+end
+
 function ensureNpcHealthBar(model)
 	if not model or not model.Parent then
 		if npcHealthBars[model] then
@@ -5490,60 +5644,28 @@ function ensureNpcHealthBar(model)
 	local root = getPrimaryPart(model)
 	if not root then return end
 
-	local camera = workspace.CurrentCamera
-	local topPos = root.Position + Vector3.new(0, 3, 0)
-	local bottomPos = root.Position - Vector3.new(0, 3, 0)
-	local topScreen, topOnScreen = camera:WorldToViewportPoint(topPos)
-	local bottomScreen, bottomOnScreen = camera:WorldToViewportPoint(bottomPos)
-	if not topOnScreen or not bottomOnScreen then
-		-- BUGFIX: antes fazia return sem esconder -> barra ficava congelada no ecra
-		local bar = npcHealthBars[model]
-		if bar then
-			pcall(function()
-				if bar.bg then bar.bg.Visible = false end
-				if bar.fill then bar.fill.Visible = false end
-			end)
-		end
-		return
-	end
-
 	if not npcHealthBars[model] then
 		npcHealthBars[model] = {
 			bg = Drawing.new("Square"),
 			fill = Drawing.new("Square"),
 		}
-		-- Sem fundo escuro (mesmo motivo dos players)
-		npcHealthBars[model].bg.Thickness = 0
+		-- Borda minima preta de 1px a volta da barra (mesmo estilo dos players)
+		npcHealthBars[model].bg.Thickness = 1
 		npcHealthBars[model].bg.Filled = false
+		npcHealthBars[model].bg.Color = Color3.fromRGB(0, 0, 0)
+		npcHealthBars[model].bg.Transparency = 1
 		npcHealthBars[model].bg.Visible = false
 		npcHealthBars[model].fill.Thickness = 0
 		npcHealthBars[model].fill.Filled = true
 		npcHealthBars[model].fill.Transparency = 1
 	end
 
-	local healthPercent = math.clamp(humanoid.Health / math.max(humanoid.MaxHealth, 1), 0, 1)
-	local barHeight = math.abs(topScreen.Y - bottomScreen.Y)
-	local barWidth = 4
-	local boxWidth = barHeight * 0.4
-	local centerX = (topScreen.X + bottomScreen.X) / 2
-	local barX = centerX - boxWidth/2 - barWidth - 6
-	local barY = topScreen.Y
+	-- Guardar referencias para a atualizacao por frame (evita FindFirstChild por frame)
+	local bar = npcHealthBars[model]
+	bar.root = root
+	bar.humanoid = humanoid
 
-	-- Mesmo ajuste dos players: sem fundo escuro, so a barra colorida.
-	npcHealthBars[model].bg.Visible = false
-
-	local fillHeight = barHeight * healthPercent
-	npcHealthBars[model].fill.Size = Vector2.new(barWidth - 1, fillHeight)
-	npcHealthBars[model].fill.Position = Vector2.new(barX + 0.5, barY + barHeight - fillHeight)
-
-	if healthPercent > 0.5 then
-		npcHealthBars[model].fill.Color = Color3.fromRGB(0, 255, 0)
-	elseif healthPercent > 0.25 then
-		npcHealthBars[model].fill.Color = Color3.fromRGB(255, 255, 0)
-	else
-		npcHealthBars[model].fill.Color = Color3.fromRGB(255, 0, 0)
-	end
-	npcHealthBars[model].fill.Visible = true
+	drawNpcHealthBar(model)
 end
 
 function clearAllNpcESP()
@@ -20715,11 +20837,6 @@ end
 local validCharsReuse = {}
 local validNpcsReuse = {}
 
--- Visuais de ESP nao precisam de 60 atualizacoes por segundo. Limitar a ~45 Hz
--- corta quase metade do trabalho por frame (Drawing/Billboard/FindFirstChild)
--- sem percepcao visual. Aimbot/trigger continuam a correr em todos os frames.
-local espVisualAcc = 0
-
 local function espVisualsActive()
 	return next(highlights) ~= nil or next(boxes) ~= nil or next(tracers) ~= nil
 		or next(distanceLabels) ~= nil or next(nameLabels) ~= nil
@@ -20733,9 +20850,10 @@ local function npcEspVisualsActive()
 end
 
 nightRenderConnect(function(dt)
-	espVisualAcc = (espVisualAcc or 0) + (dt or 0)
-	local espTick = espVisualAcc >= (1 / 45)
-	if espTick then espVisualAcc = 0 end
+	-- ESP sincronizado com o render: atualiza em TODOS os frames.
+	-- (Antes estava limitado a ~45Hz, o que a 180-200 fps fazia os visuais
+	-- parecerem ~30Hz porque so mudavam a cada 4-5 frames.)
+	local espTick = true
 
 	-- NPC Aimbot
 	if npcAimbotEnabled then
