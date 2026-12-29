@@ -12799,6 +12799,11 @@ togglesGrid.Parent = togglesFrame
 
 aimbotToggle = createToggle(togglesFrame, "Aimbot", function(enabled)
 	aimbotEnabled = enabled
+	if not enabled then
+		aimbotKeyHeld = false
+		aimbotHeldInput = nil
+		currentAimbotTarget = nil
+	end
 end, "Locks aim onto the closest target on screen.", {
 	bindId = "aimbot",
 	getBindValue = function() return aimbotBind end,
@@ -13451,6 +13456,7 @@ createToggle(npcAimbotContent, "NPC Aimbot", function(enabled)
 	if not enabled then
 		currentNpcAimbotTarget = nil
 		npcAimbotKeyHeld = false
+		npcAimbotHeldInput = nil
 	end
 end, "Locks aim onto the closest NPC on screen.", {
 	configKey = "npc_aimbot",
@@ -19764,93 +19770,87 @@ end
 
 -- Aimbot activation - custom bind
 aimbotKeyHeld = false
+aimbotHeldInput = nil
+
+function aimbotBindMatchesInput(input)
+	if not input then return false end
+	if aimbotBindString == "MouseLeft" and input.UserInputType == Enum.UserInputType.MouseButton1 then
+		return true
+	elseif aimbotBindString == "MouseRight" and input.UserInputType == Enum.UserInputType.MouseButton2 then
+		return true
+	elseif aimbotBindString == "MouseMiddle" and input.UserInputType == Enum.UserInputType.MouseButton3 then
+		return true
+	elseif sideMouseMatches(aimbotBindString, getSideMouseButton(input)) then
+		return true
+	elseif input.KeyCode and input.KeyCode.Name == aimbotBindString then
+		return true
+	end
+	return false
+end
+
+-- Guarda o input exato que ativou o hold. Assim o release limpa sempre, mesmo
+-- que uma config tenha trocado o bind enquanto o botao estava pressionado.
+function inputEndedMatchesHeld(input, held)
+	if not input or not held then return false end
+	if held.ut == Enum.UserInputType.Keyboard then
+		return input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode == held.kc
+	end
+	return input.UserInputType == held.ut
+end
 
 UserInputService.InputBegan:Connect(function(input, processed)
 	if processed then return end
 	if not aimbotEnabled then return end
 
-	local shouldActivate = false
-	if aimbotBindString == "MouseLeft" and input.UserInputType == Enum.UserInputType.MouseButton1 then
-		shouldActivate = true
-	elseif aimbotBindString == "MouseRight" and input.UserInputType == Enum.UserInputType.MouseButton2 then
-		shouldActivate = true
-	elseif aimbotBindString == "MouseMiddle" and input.UserInputType == Enum.UserInputType.MouseButton3 then
-		shouldActivate = true
-	elseif sideMouseMatches(aimbotBindString, getSideMouseButton(input)) then
-		shouldActivate = true
-	elseif input.KeyCode and input.KeyCode.Name == aimbotBindString then
-		shouldActivate = true
-	end
-
-	if shouldActivate then
+	if aimbotBindMatchesInput(input) then
 		aimbotKeyHeld = true
+		aimbotHeldInput = { ut = input.UserInputType, kc = input.KeyCode }
 	end
 end)
 
 UserInputService.InputEnded:Connect(function(input, processed)
-	if processed then return end
-
-	local shouldDeactivate = false
-	if aimbotBindString == "MouseLeft" and input.UserInputType == Enum.UserInputType.MouseButton1 then
-		shouldDeactivate = true
-	elseif aimbotBindString == "MouseRight" and input.UserInputType == Enum.UserInputType.MouseButton2 then
-		shouldDeactivate = true
-	elseif aimbotBindString == "MouseMiddle" and input.UserInputType == Enum.UserInputType.MouseButton3 then
-		shouldDeactivate = true
-	elseif sideMouseMatches(aimbotBindString, getSideMouseButton(input)) then
-		shouldDeactivate = true
-	elseif input.KeyCode and input.KeyCode.Name == aimbotBindString then
-		shouldDeactivate = true
-	end
-
-	if shouldDeactivate then
+	-- Nao usar "if processed then return end" aqui: o menu pode marcar o release
+	-- como processed e o hold ficava preso em true para sempre.
+	if inputEndedMatchesHeld(input, aimbotHeldInput) or aimbotBindMatchesInput(input) then
 		aimbotKeyHeld = false
+		aimbotHeldInput = nil
 	end
 end)
 
 -- NPC Aimbot activation - custom bind (hold to aim, toggle must be ON)
+npcAimbotHeldInput = nil
+
+function npcAimbotBindMatchesInput(input)
+	if not input then return false end
+	if npcAimbotBindString == "MouseLeft" and input.UserInputType == Enum.UserInputType.MouseButton1 then
+		return true
+	elseif npcAimbotBindString == "MouseRight" and input.UserInputType == Enum.UserInputType.MouseButton2 then
+		return true
+	elseif npcAimbotBindString == "MouseMiddle" and input.UserInputType == Enum.UserInputType.MouseButton3 then
+		return true
+	elseif sideMouseMatches(npcAimbotBindString, getSideMouseButton(input)) then
+		return true
+	elseif input.KeyCode and input.KeyCode.Name == npcAimbotBindString then
+		return true
+	end
+	return false
+end
+
 UserInputService.InputBegan:Connect(function(input, processed)
 	if processed then return end
 	if not npcAimbotEnabled then return end
 	if not npcAimbotBind then return end
 
-	local shouldActivate = false
-	if npcAimbotBindString == "MouseLeft" and input.UserInputType == Enum.UserInputType.MouseButton1 then
-		shouldActivate = true
-	elseif npcAimbotBindString == "MouseRight" and input.UserInputType == Enum.UserInputType.MouseButton2 then
-		shouldActivate = true
-	elseif npcAimbotBindString == "MouseMiddle" and input.UserInputType == Enum.UserInputType.MouseButton3 then
-		shouldActivate = true
-	elseif sideMouseMatches(npcAimbotBindString, getSideMouseButton(input)) then
-		shouldActivate = true
-	elseif input.KeyCode and input.KeyCode.Name == npcAimbotBindString then
-		shouldActivate = true
-	end
-
-	if shouldActivate then
+	if npcAimbotBindMatchesInput(input) then
 		npcAimbotKeyHeld = true
+		npcAimbotHeldInput = { ut = input.UserInputType, kc = input.KeyCode }
 	end
 end)
 
 UserInputService.InputEnded:Connect(function(input, processed)
-	if processed then return end
-	if not npcAimbotBind then return end
-
-	local shouldDeactivate = false
-	if npcAimbotBindString == "MouseLeft" and input.UserInputType == Enum.UserInputType.MouseButton1 then
-		shouldDeactivate = true
-	elseif npcAimbotBindString == "MouseRight" and input.UserInputType == Enum.UserInputType.MouseButton2 then
-		shouldDeactivate = true
-	elseif npcAimbotBindString == "MouseMiddle" and input.UserInputType == Enum.UserInputType.MouseButton3 then
-		shouldDeactivate = true
-	elseif sideMouseMatches(npcAimbotBindString, getSideMouseButton(input)) then
-		shouldDeactivate = true
-	elseif input.KeyCode and input.KeyCode.Name == npcAimbotBindString then
-		shouldDeactivate = true
-	end
-
-	if shouldDeactivate then
+	if inputEndedMatchesHeld(input, npcAimbotHeldInput) or npcAimbotBindMatchesInput(input) then
 		npcAimbotKeyHeld = false
+		npcAimbotHeldInput = nil
 	end
 end)
 
@@ -20335,6 +20335,17 @@ function nmApplySettings(cfg)
 			end)
 		end
 	end
+	-- Limpa estados transitorios de input. Se uma config trocava o bind do
+	-- Aimbot enquanto o botao estava pressionado, o hold ficava preso em true
+	-- e a camera ficava agarrada ao alvo depois do load.
+	aimbotKeyHeld = false
+	aimbotHeldInput = nil
+	npcAimbotKeyHeld = false
+	npcAimbotHeldInput = nil
+	currentAimbotTarget = nil
+	currentNpcAimbotTarget = nil
+	silentMouseMoved = false
+	silentStableLook = nil
 	pcall(function() if refreshKeybindManager then refreshKeybindManager() end end)
 	nmSyncLabels()
 	-- Aplica imediatamente cores/modos carregados nos visuais ja existentes
@@ -20343,6 +20354,15 @@ function nmApplySettings(cfg)
 			if plr.Character then pcall(refreshESPForPlayer, plr) end
 		end
 	end)
+	-- Sem modo de camera livre ativo, garante rato/camera no estado normal.
+	if not freecamEnabled and not _G._nightThirdPersonActive then
+		pcall(function()
+			if not panelVisible then
+				UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+				UserInputService.MouseIconEnabled = true
+			end
+		end)
+	end
 	nmGroundCharacterAfterConfig()
 end
 
